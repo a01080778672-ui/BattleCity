@@ -102,7 +102,7 @@ public class UISetter : MonoBehaviour//카드만 만지는 CardUISetter와 다르게 얘는 
                 }
                 
 
-            CardEffectText.text += effect.effects.GetCardScript() + "\n";//그 카드의 적중효과를 적음
+            CardEffectText.text += effect.effects.GetCardScript(effect.effectPower) + "\n";//그 카드의 적중효과를 적음
 
               
             }
