@@ -325,6 +325,17 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &610644498 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5254364979780471208, guid: 305b8e24ba0bf6c438369bda39fb5061, type: 3}
+  m_PrefabInstance: {fileID: 895373637}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &755899237
 GameObject:
   m_ObjectHideFlags: 0
@@ -434,6 +445,7 @@ MonoBehaviour:
   weekText: {fileID: 895373641}
   playerLPText: {fileID: 895373640}
   playerGoldText: {fileID: 895373642}
+  playerIncomeText: {fileID: 610644498}
 --- !u!4 &832241317
 Transform:
   m_ObjectHideFlags: 0
@@ -465,10 +477,6 @@ PrefabInstance:
       propertyPath: m_OnValueChanged.m_PersistentCalls.m_Calls.Array.data[0].m_Target
       value: 
       objectReference: {fileID: 897266282}
-    - target: {fileID: 8491997784313409300, guid: 305b8e24ba0bf6c438369bda39fb5061, type: 3}
-      propertyPath: m_OnValueChanged.m_PersistentCalls.m_Calls.Array.data[0].m_Target
-      value: 
-      objectReference: {fileID: 897266282}
     - target: {fileID: 5852770656249794192, guid: 305b8e24ba0bf6c438369bda39fb5061, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Target
       value: 
@@ -485,6 +493,10 @@ PrefabInstance:
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
       value: OpenOption
       objectReference: {fileID: 0}
+    - target: {fileID: 8491997784313409300, guid: 305b8e24ba0bf6c438369bda39fb5061, type: 3}
+      propertyPath: m_OnValueChanged.m_PersistentCalls.m_Calls.Array.data[0].m_Target
+      value: 
+      objectReference: {fileID: 897266282}
     - target: {fileID: 8545558683884760771, guid: 305b8e24ba0bf6c438369bda39fb5061, type: 3}
       propertyPath: m_Name
       value: PF_BasicUI

@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -17,7 +18,10 @@ public class RunManager : MonoBehaviour
 
     [SerializeField] private int week = 0;
     [SerializeField] private int maxWeek = 4;
+
     [SerializeField] private int playerGold = 0;
+    [SerializeField] private int playerIncome = 5;
+
 
     [Header("Player Deck")]
     [SerializeField] private List<CardInstance> playerDeck = new List<CardInstance>();
@@ -34,6 +38,9 @@ public class RunManager : MonoBehaviour
 
     private int completedEvents;
 
+    public event Action<float> BGMVolumeChanged;
+    public event Action<float> SFXVolumeChanged;
+
     public EventData SelectedEvent { get; private set; }
     public bool HasEventsRemaining => completedEvents < eventRoopCount;
     public bool HasCompletedAllWeeks => week >= maxWeek;
@@ -44,7 +51,9 @@ public class RunManager : MonoBehaviour
     public int CurrentLP => currentLP;
     public int PlayerWin => playerWin;
     public int Week => week + 1;
+    public int MaxWeek => maxWeek;
     public int PlayerGold => playerGold;
+    public int PlayerIncome => playerIncome;
     public float VolumeBGM => volumeBGM;
     public float VolumeSFX => volumeSFX;
 
@@ -79,6 +88,12 @@ public class RunManager : MonoBehaviour
     public void ChangeLP(int amount)
     {
         currentLP = Mathf.Clamp(currentLP + amount, 0, maxLP);
+    }
+
+    // 플레이어 수익 변경
+    public void ChangeIncome(int amount)
+    {
+        playerIncome = Mathf.Max(0, playerIncome + amount);
     }
 
     // 플레이어 승리 카운트 증가
@@ -164,11 +179,21 @@ public class RunManager : MonoBehaviour
 
     public void SetBGMVolume(float volume)
     {
+        volume = Mathf.Clamp01(volume);
+        if (volumeBGM == volume)
+            return;
+
         volumeBGM = volume;
+        BGMVolumeChanged?.Invoke(volume);
     }
 
     public void SetSFXVolume(float volume)
     {
+        volume = Mathf.Clamp01(volume);
+        if (volumeSFX == volume)
+            return;
+
         volumeSFX = volume;
+        SFXVolumeChanged?.Invoke(volume);
     }
 }

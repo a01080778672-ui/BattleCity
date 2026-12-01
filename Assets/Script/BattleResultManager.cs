@@ -30,6 +30,7 @@ public class BattleResultManager : MonoBehaviour
         else if(gameLoopData.enemy.currHp <= 0)
         {
             run.PlayerIsWin();
+            run.ChangeGold(run.PlayerIncome);
             run.WeekPass();
 
             if (run.IsGameEnd())

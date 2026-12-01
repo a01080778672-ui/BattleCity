@@ -258,6 +258,17 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 247512318}
   m_CullTransparentMesh: 1
+--- !u!114 &504142415 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5254364979780471208, guid: 305b8e24ba0bf6c438369bda39fb5061, type: 3}
+  m_PrefabInstance: {fileID: 553076608}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1001 &553076608
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -271,10 +282,6 @@ PrefabInstance:
       value: "\uC0C1\uC810"
       objectReference: {fileID: 0}
     - target: {fileID: 2373015131875094829, guid: 305b8e24ba0bf6c438369bda39fb5061, type: 3}
-      propertyPath: m_OnValueChanged.m_PersistentCalls.m_Calls.Array.data[0].m_Target
-      value: 
-      objectReference: {fileID: 1744771378}
-    - target: {fileID: 8491997784313409300, guid: 305b8e24ba0bf6c438369bda39fb5061, type: 3}
       propertyPath: m_OnValueChanged.m_PersistentCalls.m_Calls.Array.data[0].m_Target
       value: 
       objectReference: {fileID: 1744771378}
@@ -294,6 +301,10 @@ PrefabInstance:
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
       value: OpenOption
       objectReference: {fileID: 0}
+    - target: {fileID: 8491997784313409300, guid: 305b8e24ba0bf6c438369bda39fb5061, type: 3}
+      propertyPath: m_OnValueChanged.m_PersistentCalls.m_Calls.Array.data[0].m_Target
+      value: 
+      objectReference: {fileID: 1744771378}
     - target: {fileID: 8545558683884760771, guid: 305b8e24ba0bf6c438369bda39fb5061, type: 3}
       propertyPath: m_Name
       value: PF_BasicUI
@@ -383,11 +394,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 305b8e24ba0bf6c438369bda39fb5061, type: 3}
---- !u!224 &553076630 stripped
-RectTransform:
-  m_CorrespondingSourceObject: {fileID: 623988583789314930, guid: 305b8e24ba0bf6c438369bda39fb5061, type: 3}
-  m_PrefabInstance: {fileID: 553076608}
-  m_PrefabAsset: {fileID: 0}
 --- !u!224 &553076609 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 8823000959841646910, guid: 305b8e24ba0bf6c438369bda39fb5061, type: 3}
@@ -464,6 +470,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!224 &553076630 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 623988583789314930, guid: 305b8e24ba0bf6c438369bda39fb5061, type: 3}
+  m_PrefabInstance: {fileID: 553076608}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &572697914
 GameObject:
   m_ObjectHideFlags: 0
@@ -497,6 +508,7 @@ MonoBehaviour:
   weekText: {fileID: 553076614}
   playerLPText: {fileID: 553076613}
   playerGoldText: {fileID: 553076615}
+  playerIncomeText: {fileID: 504142415}
 --- !u!4 &572697916
 Transform:
   m_ObjectHideFlags: 0
