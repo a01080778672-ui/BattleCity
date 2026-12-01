@@ -6,16 +6,16 @@ using static EventBus;
 
 public class AudioManager : MonoBehaviour
 {
-    public static AudioManager instance;
+    public static AudioManager instance;  
 
     [Header("#BGM")]
     public AudioClip bgmClip;
-    public float bgmVolume;
+    // public float bgmVolume;
     AudioSource bgmPlayer;
 
     [Header("#SFX")]
     public AudioClip[] sfxClip;
-    public float sfxVolume;
+    // public float sfxVolume;
     public int channels;
     AudioSource[] sfxPlayers;
     int channelIndex;
@@ -51,12 +51,14 @@ public class AudioManager : MonoBehaviour
 
     private void SoundInit()
     {
+        RunManager run = RunManager.Instance;
+
         GameObject bgmObject = new GameObject("BgmPlayer");
         bgmObject.transform.parent = transform;
         bgmPlayer = bgmObject.AddComponent<AudioSource>();
         bgmPlayer.playOnAwake = false;
         bgmPlayer.loop = true;
-        bgmPlayer.volume = bgmVolume;
+        bgmPlayer.volume = run.VolumeBGM / 20;  // RunManager¿¡¼­ BGM º¼·ý °¡Á®¿È
         bgmPlayer.clip = bgmClip;
 
         GameObject sfxObject = new GameObject("SFXPlayer");
@@ -66,7 +68,7 @@ public class AudioManager : MonoBehaviour
         {
             sfxPlayers[index] = sfxObject.AddComponent<AudioSource>();
             sfxPlayers[index].playOnAwake = false;
-            sfxPlayers[index].volume = sfxVolume;
+            sfxPlayers[index].volume = run.VolumeSFX * 5;   // RunManager¿¡¼­ SFX º¼·ý °¡Á®¿È
         }
     }
     //AudioManager.instance.PlaySfs(Auido.Manager.Sfx.CardUse)
