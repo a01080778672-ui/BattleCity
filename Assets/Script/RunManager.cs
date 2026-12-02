@@ -3,6 +3,18 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+public struct PlayerCard
+{
+    public int id;
+    public int amount;
+
+    public PlayerCard(int id, int amount)
+    {
+        this.id = id;
+        this.amount = amount;
+    }
+}
+
 public class RunManager : MonoBehaviour
 {
     public static RunManager Instance { get; private set; }
@@ -22,12 +34,9 @@ public class RunManager : MonoBehaviour
     [SerializeField] private int playerGold = 0;
     [SerializeField] private int playerIncome = 5;
 
-
-    [Header("Player Deck")]
-    [SerializeField] private List<CardInstance> playerDeck = new List<CardInstance>();
-
-    [Header("Player Inventory")]
-    [SerializeField] private List<CardInstance> playerInventory = new List<CardInstance>();
+    private List<PlayerCard> playerStartDeck = new List<PlayerCard>();
+    private List<PlayerCard> playerDeck = new List<PlayerCard>();
+    // private List<PlayerCard> playerInventory = new List<PlayerCard>();
 
     [Header("Event Setting")]
     [SerializeField] private int eventRoopCount = 3;
@@ -57,8 +66,8 @@ public class RunManager : MonoBehaviour
     public float VolumeBGM => volumeBGM;
     public float VolumeSFX => volumeSFX;
 
-    public IReadOnlyCollection<CardInstance> PlayerDeck => playerDeck;
-    public IReadOnlyCollection<CardInstance> PlayerInventory => playerInventory;
+    public IReadOnlyCollection<PlayerCard> PlayerDeck => playerDeck;
+    // public IReadOnlyCollection<PlayerCard> PlayerInventory => playerInventory;
 
     private void Awake()
     {
@@ -70,6 +79,27 @@ public class RunManager : MonoBehaviour
 
         Instance = this;
         DontDestroyOnLoad(gameObject);
+    }
+
+    private void Start()
+    {
+        SetPlayerStartDeck(playerStartDeck);
+    }
+
+
+    // 플레이어 시작 덱 생성 함수
+    private void SetPlayerStartDeck(List<PlayerCard> Deck)
+    {
+        Deck.Add(new PlayerCard(id: 1, amount: 4));
+        Deck.Add(new PlayerCard(id: 2, amount: 2));
+        Deck.Add(new PlayerCard(id: 3, amount: 2));
+        Deck.Add(new PlayerCard(id: 4, amount: 2));
+        Deck.Add(new PlayerCard(id: 5, amount: 2));
+        Deck.Add(new PlayerCard(id: 6, amount: 1));
+        Deck.Add(new PlayerCard(id: 7, amount: 1));
+        Deck.Add(new PlayerCard(id: 8, amount: 4));
+        Deck.Add(new PlayerCard(id: 9, amount: 2));
+        Deck.Add(new PlayerCard(id: 10, amount: 12));
     }
 
     // 체력 변경
@@ -119,17 +149,39 @@ public class RunManager : MonoBehaviour
     }
 
     // 덱에 카드 추가
-    // 추후에 매개변수를 카드 ID로 받도록 수정 필요
-    public void AddCardAtDeck(CardInstance card)
+    public void AddCardAtPlayerDeck(int cardId, int cardAmount)
     {
-        playerDeck.Add(card);
+        int index = playerDeck.FindIndex(card => card.id == cardId);
+
+        if (index == -1) // 만약 cardID 카드가 덱에 존재하지 않는다면
+        {
+            playerDeck.Add(new PlayerCard(id: cardId, amount: cardAmount));
+            return;
+        }
+        
+        PlayerCard existingCard = playerDeck[index];
+        existingCard.amount++;
+        playerDeck[index] = existingCard;
     }
 
-    // 덱에서 카드 제거
-    // 추후에 매개변수를 카드 ID로 받도록 수정 필요
-    public void RemoveCardAtDeck(CardInstance card)
+    // 덱에서 카드 한 장 제거
+    public void RemoveCardAtPlayerDeck(int cardId)
     {
-        playerDeck.Remove(card);
+        int index = playerDeck.FindIndex(card => card.id == cardId);
+
+        if (index == -1) //id에 해당하는 카드가 덱에 없다면
+            return;
+
+        PlayerCard existingCard = playerDeck[index];
+
+        if (existingCard.amount == 1) // 만약 1장이라면 삭제
+        {
+            playerDeck.RemoveAt(index);
+            return;
+        }
+
+        existingCard.amount--;
+        playerDeck[index] = existingCard;
     }
 
     // 게임 새로 시작 시 런 정보 초기화
@@ -140,8 +192,8 @@ public class RunManager : MonoBehaviour
         playerWin = 0;
         week = 0;
         playerGold = 0;
-        playerDeck.Clear();         // 시작 덱은 여기에 넣으면 됨
-        playerInventory.Clear();    // 시작 인벤토리는 여기에 넣으면 됨
+        playerDeck = playerStartDeck;
+        // playerInventory.Clear();    // 시작 인벤토리는 여기에 넣으면 됨
         completedEvents = 0;
         SelectedEvent = null;
     }
@@ -167,15 +219,15 @@ public class RunManager : MonoBehaviour
         return true;
     }
 
-    public void AddCardAtInventory(CardInstance card)
-    {
-        playerInventory.Add(card);
-    }
+    //public void AddCardAtInventory(CardInstance card)
+    //{
+    //    playerInventory.Add(card);
+    //}
 
-    public void RemoveCardAtInventory(CardInstance card)
-    {
-        playerInventory.Remove(card);
-    }
+    //public void RemoveCardAtInventory(CardInstance card)
+    //{
+    //    playerInventory.Remove(card);
+    //}
 
     public void SetBGMVolume(float volume)
     {
