@@ -83,23 +83,23 @@ public class RunManager : MonoBehaviour
 
     private void Start()
     {
-        SetPlayerStartDeck(playerStartDeck);
+        SetPlayerStartDeck();
     }
 
 
     // 플레이어 시작 덱 생성 함수
-    private void SetPlayerStartDeck(List<PlayerCard> Deck)
+    private void SetPlayerStartDeck()
     {
-        Deck.Add(new PlayerCard(id: 1, amount: 4));
-        Deck.Add(new PlayerCard(id: 2, amount: 2));
-        Deck.Add(new PlayerCard(id: 3, amount: 2));
-        Deck.Add(new PlayerCard(id: 4, amount: 2));
-        Deck.Add(new PlayerCard(id: 5, amount: 2));
-        Deck.Add(new PlayerCard(id: 6, amount: 1));
-        Deck.Add(new PlayerCard(id: 7, amount: 1));
-        Deck.Add(new PlayerCard(id: 8, amount: 4));
-        Deck.Add(new PlayerCard(id: 9, amount: 2));
-        Deck.Add(new PlayerCard(id: 10, amount: 12));
+        playerStartDeck.Add(new PlayerCard(id: 1, amount: 4));
+        playerStartDeck.Add(new PlayerCard(id: 2, amount: 2));
+        playerStartDeck.Add(new PlayerCard(id: 3, amount: 2));
+        playerStartDeck.Add(new PlayerCard(id: 4, amount: 2));
+        playerStartDeck.Add(new PlayerCard(id: 5, amount: 2));
+        playerStartDeck.Add(new PlayerCard(id: 6, amount: 1));
+        playerStartDeck.Add(new PlayerCard(id: 7, amount: 1));
+        playerStartDeck.Add(new PlayerCard(id: 8, amount: 4));
+        playerStartDeck.Add(new PlayerCard(id: 9, amount: 2));
+        playerStartDeck.Add(new PlayerCard(id: 10, amount: 12));
     }
 
     // 체력 변경
