@@ -585,12 +585,6 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
     {
         RunManager runManager = RunManager.Instance;
 
-        if (runManager == null)
-        {
-            Debug.LogError("RunManager가 없습니다. 시작 씬에서 새 런을 시작하세요.", this);
-            return;
-        }
-
         foreach (PlayerCard entry in runManager.PlayerDeck)
         {
             CardDataSO cardData = cardDB.GetCardSO(entry.id);
@@ -603,12 +597,7 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
 
             for (int i = 0; i < entry.amount; i++)
             {
-                var card = new CardInstance(
-                    cardData,
-                    modifierSystem,
-                    IModifierOwner.UserType.player,
-                    _data.player
-                );
+                var card = new CardInstance(cardData, modifierSystem, IModifierOwner.UserType.player, _data.player);
 
                 _data.AddPlayerDeckCard(card);
             }
