@@ -30,6 +30,8 @@ public class EnergyView : MonoBehaviour
     // 플레이어 에너지 생성
     public void CreatePlayerEnergy(CardDataSO.ColorType color, EnergyGenerator generator)
     {
+        Debug.Log(color);
+
         CreateEnergy(
             color,
             playerEnergyList,
