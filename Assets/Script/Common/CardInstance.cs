@@ -2,7 +2,6 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using static CardDataSO;
-using static UnityEditor.Timeline.TimelinePlaybackControls;
 
 public class CardInstance : IModifierOwner  //카드의 정보 카드의 오염 여부나 카드 인스턴스 id가 추가될 수 있음
 {

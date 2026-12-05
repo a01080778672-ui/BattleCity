@@ -3,8 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 
 using UnityEngine;
-using static UnityEditor.Progress;
-using static UnityEditor.Timeline.TimelinePlaybackControls;
 
 public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 당담하는 매니저이다.
 {
@@ -154,10 +152,7 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
             }
 
 
-            foreach (CardInstance item in RunManager.Instance.PlayerDeck)
-            {
-                _data.AddPlayerDeckCard(new CardInstance(cardDB.GetCardSO(item.GetCardId()), modifierSystem, IModifierOwner.UserType.player, _data.player));
-            }
+            CreatePlayerDeck();
 
         }
     }
@@ -660,4 +655,26 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
         return _data.currAttackCard.GetPower() <= blockScore;
     }
 
+    private void CreatePlayerDeck()
+    {
+        RunManager runManager = RunManager.Instance;
+
+        foreach (PlayerCard entry in runManager.PlayerDeck)
+        {
+            CardDataSO cardData = cardDB.GetCardSO(entry.id);
+
+            if (cardData == null)
+            {
+                Debug.LogError($"CardDB에 ID {entry.id} 카드가 없습니다.", this);
+                continue;
+            }
+
+            for (int i = 0; i < entry.amount; i++)
+            {
+                var card = new CardInstance(cardData, modifierSystem, IModifierOwner.UserType.player, _data.player);
+
+                _data.AddPlayerDeckCard(card);
+            }
+        }
+    }
 }
