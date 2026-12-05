@@ -230,6 +230,12 @@ public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 
     }
 
+    private void OnDestroy()
+    {
+        transform.DOKill();
+        if (m_Card != null) m_Card.transform.DOKill();
+    }
+
     private void OnDisable()
     {
         EventBus.Unsubscribe<EventBus.FSMChanged>(e_FSMchanged);
