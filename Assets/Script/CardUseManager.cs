@@ -660,4 +660,31 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
         return _data.currAttackCard.GetPower() <= blockScore;
     }
 
+    // RunManager에 저장된 플레이어 덱을 실제 덱으로 불러오는 함수.
+    // 사용하려면 함수 주석 풀고 Start에서 그대로 호출하면 될듯.
+    // 작성자: 이재우
+    /*
+    private void CreatePlayerDeck()
+    {
+        RunManager runManager = RunManager.Instance;
+
+        foreach (PlayerCard entry in runManager.PlayerDeck)
+        {
+            CardDataSO cardData = cardDB.GetCardSO(entry.id);
+
+            if (cardData == null)
+            {
+                Debug.LogError($"CardDB에 ID {entry.id} 카드가 없습니다.", this);
+                continue;
+            }
+
+            for (int i = 0; i < entry.amount; i++)
+            {
+                var card = new CardInstance(cardData, modifierSystem, IModifierOwner.UserType.player, _data.player);
+
+                _data.AddPlayerDeckCard(card);
+            }
+        }
+    }
+    */
 }
