@@ -28,6 +28,8 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
     {
         if (RunManager.Instance == null)
         {
+            Debug.Log("RunManager가 없어 하드 코딩으로 플레이어 덱 생성.");
+
             int j = 1;
             for (int i = 0; i < 4; i++)
             {
