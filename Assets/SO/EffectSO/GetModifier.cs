@@ -3,17 +3,17 @@ using System.Collections.Generic;
 using UnityEditor.Experimental.GraphView;
 using UnityEngine;
 [CreateAssetMenu(menuName = "SO/Effects/GetModifier")]
-public class GetModifier : EffectSO//¹ßµ¿½Ã ½ºÅÈ(¹öÇÁ°°Àº°Å)À» ºÎ¿©ÇÑ´Ù.
+public class GetModifier : EffectSO//ë°œë™ì‹œ ìŠ¤íƒ¯(ë²„í”„ê°™ì€ê±°)ì„ ë¶€ì—¬í•œë‹¤.
 {
     [SerializeField]Modifier.StatType statType;
     [SerializeField]int value;
-    [SerializeField]bool isEntity;//true¸é ÁÖÀÎÀÎ ¿£Æ¼Æ¼°¡ È¹µæ false¸é Ä«µå º»ÀÎÀÌ È¹µæ
+    [SerializeField]bool isEntity;//trueë©´ ì£¼ì¸ì¸ ì—”í‹°í‹°ê°€ íšë“ falseë©´ ì¹´ë“œ ë³¸ì¸ì´ íšë“
     [SerializeField]List<ConditionSO> consumptionTrigger;
-    [SerializeField] int stack;//ºÎ¿©ÇÒ ¹öÇÁÀÇ ½ºÅÃ
+    [SerializeField] int stack;//ë¶€ì—¬í•  ë²„í”„ì˜ ìŠ¤íƒ
  
 
-    [SerializeField] List<ConditionSO> deadTrigger;//ºÎ¿©ÇÒ ¹öÇÁÀÇ, ¿©±â¿¡ ÇØ´çÇÏ´Â Á¶°Ç¿¡ ¸ÂÀ¸¸é Áï½Ã ¹öÇÁ »èÁ¦
-    [SerializeField] List<ConditionSO> playTrigger;//ºÎ¿©ÇÒ ¹öÇÁÀÇ, ¿©±â¿¡ ÇØ´çÇÏ´Â Á¶°Ç¿¡ ¸ÂÀ¸¸é ÇØ´ç ¹öÇÁÀÇ È¿°ú¹ßµ¿
+    [SerializeField] List<ConditionSO> deadTrigger;//ë¶€ì—¬í•  ë²„í”„ì˜, ì—¬ê¸°ì— í•´ë‹¹í•˜ëŠ” ì¡°ê±´ì— ë§ìœ¼ë©´ ì¦‰ì‹œ ë²„í”„ ì‚­ì œ
+    [SerializeField] List<ConditionSO> playTrigger;//ë¶€ì—¬í•  ë²„í”„ì˜, ì—¬ê¸°ì— í•´ë‹¹í•˜ëŠ” ì¡°ê±´ì— ë§ìœ¼ë©´ í•´ë‹¹ ë²„í”„ì˜ íš¨ê³¼ë°œë™
 
     [System.Serializable]
    public struct BuffEffects
@@ -23,7 +23,7 @@ public class GetModifier : EffectSO//¹ßµ¿½Ã ½ºÅÈ(¹öÇÁ°°Àº°Å)À» ºÎ¿©ÇÑ´Ù.
     }
 
 
-    [SerializeField]List<BuffEffects> buffEffects;//ºÎ¿©ÇÒ ¹öÇÁÀÇ, ¹öÇÁÀÇ Ãß°¡ È¿°ú°¡ ÀÖ´Ù¸é ¿©±â¿¡
+    [SerializeField]List<BuffEffects> buffEffects;//ë¶€ì—¬í•  ë²„í”„ì˜, ë²„í”„ì˜ ì¶”ê°€ íš¨ê³¼ê°€ ìˆë‹¤ë©´ ì—¬ê¸°ì—
 
     [SerializeField] int buffIconID;
     [SerializeField] string buffScript;
@@ -48,6 +48,6 @@ public class GetModifier : EffectSO//¹ßµ¿½Ã ½ºÅÈ(¹öÇÁ°°Àº°Å)À» ºÎ¿©ÇÑ´Ù.
 
     public override string GetCardScript(int effectPower,CardContext ctx)
     {
-        return "¹öÇÁ¸¦È¹µæ";
+        return "ë²„í”„ë¥¼íšë“";
     }
 }

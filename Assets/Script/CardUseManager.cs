@@ -15,6 +15,8 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
     [SerializeField] ModifierSystem modifierSystem;
     List<CardInstance> currSelectedBlockCards;
 
+    [SerializeField] EnergyGenerator energyGenerator; //김종호 에너지 테스트용
+
 
     CardInstance currSelectedCard;
     private void Awake()
@@ -24,74 +26,140 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
 
     private void Start()
     {
-        int j = 1;
-        for (int i = 0; i < 4; i++)
+        if (RunManager.Instance == null)
         {
-            _data.AddPlayerDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem,IModifierOwner.UserType.player,_data.player));
-            _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
-        }
-        j++;
-        for (int i = 0; i < 2; i++)
-        {
-            _data.AddPlayerDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.player, _data.player));
-            _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
-        }
-        j++;
-        for (int i = 0; i < 2; i++)
-        {
-            _data.AddPlayerDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.player, _data.player));
-            _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
-        }
-        j++;
-        for (int i = 0; i < 2; i++)
-        {
-            _data.AddPlayerDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.player, _data.player));
-            _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
-        }
-        j++;
-        for (int i = 0; i < 2; i++)
-        {
-            _data.AddPlayerDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.player, _data.player));
-            _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
-        }
-        j++;
-        for (int i = 0; i < 1; i++)
-        {
-            _data.AddPlayerDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.player, _data.player));
-            _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
-        }
-        j++;
-        for (int i = 0; i < 1; i++)
-        {
-            _data.AddPlayerDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.player, _data.player));
-            _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
-        }
-        j++;
+            int j = 1;
+            for (int i = 0; i < 4; i++)
+            {
+                _data.AddPlayerDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.player, _data.player));
+                _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
+            }
+            j++;
+            for (int i = 0; i < 2; i++)
+            {
+                _data.AddPlayerDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.player, _data.player));
+                _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
+            }
+            j++;
+            for (int i = 0; i < 2; i++)
+            {
+                _data.AddPlayerDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.player, _data.player));
+                _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
+            }
+            j++;
+            for (int i = 0; i < 2; i++)
+            {
+                _data.AddPlayerDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.player, _data.player));
+                _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
+            }
+            j++;
+            for (int i = 0; i < 2; i++)
+            {
+                _data.AddPlayerDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.player, _data.player));
+                _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
+            }
+            j++;
+            for (int i = 0; i < 1; i++)
+            {
+                _data.AddPlayerDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.player, _data.player));
+                _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
+            }
+            j++;
+            for (int i = 0; i < 1; i++)
+            {
+                _data.AddPlayerDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.player, _data.player));
+                _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
+            }
+            j++;
 
-        for (int i = 0; i < 4; i++)
-        {
-            _data.AddPlayerDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.player, _data.player));
-            _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
+            for (int i = 0; i < 4; i++)
+            {
+                _data.AddPlayerDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.player, _data.player));
+                _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
+            }
+            j++;
+
+            for (int i = 0; i < 2; i++)
+            {
+                _data.AddPlayerDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.player, _data.player));
+                _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));//8
+            }
+            j++;
+            for (int i = 0; i < 12; i++)
+            {
+                _data.AddPlayerDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.player, _data.player));
+                _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));//9
+            }
+
+
+
+            //Modifier bufferMod = new Modifier(Modifier.StatType.Power, 12, Modifier.ModifierTrigger.TurnStart, 1);
+            // _data.player.AddBuff(bufferMod);
         }
-        j++;
-
-        for (int i = 0; i < 2; i++)
+        else if(RunManager.Instance!=null)
         {
-            _data.AddPlayerDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.player, _data.player));
-            _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));//8
+            {
+                int j = 1;
+                for (int i = 0; i < 4; i++)
+                {
+                    _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
+                }
+                j++;
+                for (int i = 0; i < 2; i++)
+                {
+                    _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
+                }
+                j++;
+                for (int i = 0; i < 2; i++)
+                {
+                    _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
+                }
+                j++;
+                for (int i = 0; i < 2; i++)
+                {
+                    _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
+                }
+                j++;
+                for (int i = 0; i < 2; i++)
+                {
+                    _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
+                }
+                j++;
+                for (int i = 0; i < 1; i++)
+                {
+                    _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
+                }
+                j++;
+                for (int i = 0; i < 1; i++)
+                {
+                    _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
+                }
+                j++;
+
+                for (int i = 0; i < 4; i++)
+                {
+                    _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
+                }
+                j++;
+
+                for (int i = 0; i < 2; i++)
+                {
+                    _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));//8
+                }
+                j++;
+                for (int i = 0; i < 12; i++)
+                {
+                    _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));//9
+                }
+            }
+
+
+            foreach (CardInstance item in RunManager.Instance.PlayerDeck)
+            {
+                _data.AddPlayerDeckCard(new CardInstance(cardDB.GetCardSO(item.GetCardId()), modifierSystem, IModifierOwner.UserType.player, _data.player));
+            }
+
         }
-        j++;
-        for (int i = 0; i < 12; i++)
-        {
-            _data.AddPlayerDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.player, _data.player));
-            _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));//9
-        }
-
-     
-
-        //Modifier bufferMod = new Modifier(Modifier.StatType.Power, 12, Modifier.ModifierTrigger.TurnStart, 1);
-        // _data.player.AddBuff(bufferMod);
-
     }
 
     private void OnEnable()
@@ -204,7 +272,12 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
                 {
                 
                     currSelectedCard = e.card.cardInstance;// 선택됐던 카드가 아니면 이 카드를 선택하는것으로 마무리함
-                
+                    // 신규 카드 에너지: 현재 선택중인 에너지가 없으면 자동으로 에너지선택
+                    if (!energyGenerator.IsSelectedEnergy(e.card.cardInstance))
+                    {
+                        energyGenerator.ClearSelectedEnergy();
+                        energyGenerator.AutoSelectEnergy(e.card.cardInstance);
+                    }
                     return;
                 }
 
@@ -284,8 +357,12 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
        {
             if (e.card.cardInstance == currSelectedCard && item == e.card.cardInstance)
             {
-                _data.player.currEnergy += 1;
+                _data.player.currEnergy += 1; // 구버전 일단 지우지 않고 놔둠
                 // 우클릭 = 카드 버리고 에너지 +1
+                if(!energyGenerator.IsFull())
+                    energyGenerator.AddPlayerEnergy(item.GetColorType());
+                // 김종호 신규 카드에너지 추가부분
+
 
 
                 GameLoopData.BattleLog bufferBattleLog = new GameLoopData.BattleLog();
@@ -470,20 +547,26 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
             return;
         }
 
-
-        int cost = card.GetCardCost()[0].cost;
+        // 기존 에너지 부족 확인 코드 |시작
+        //int cost = card.GetCardCost()[0].cost;
   
-        if (_data.player.currEnergy < cost)
+        //if (_data.player.currEnergy < cost)
+        //{
+        //    EventBus.Publish(new EventBus.AlarmText
+        //    {
+        //        alarmText = "코스트가 부족하여 카드를 쓸수 없다!"
+        //    });
+        //    return;
+        //}
+        //_data.player.currEnergy -= card.GetCardCost()[0].cost;
+        // 기존 에너지 부족 확인 코드 |끝
+        // 신규 에너지 부족 확인 코드
+        if (!energyGenerator.IsSelectedEnergy(card))
         {
-            EventBus.Publish(new EventBus.AlarmText
-            {
-                alarmText = "코스트가 부족하여 카드를 쓸수 없다!"
-            });
+            EventBus.Publish(new EventBus.AlarmText{alarmText = "선택한 에너지가 부족하거나 코스트가 맞지 않습니다!"});
             return;
         }
-        
-        _data.player.currEnergy -= card.GetCardCost()[0].cost;
-
+        energyGenerator.ConsumeSelectedEnergy();
         //여기 밑으로 가면 에너지는 충분
 
 

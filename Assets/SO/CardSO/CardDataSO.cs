@@ -26,7 +26,12 @@ public class CardDataSO : ScriptableObject
     public enum ColorType
     {
         red,
-        blue
+        green,
+        gray,
+        blue,
+        white,
+        black,
+        colorless
     }
 
 
