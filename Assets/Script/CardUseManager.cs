@@ -154,11 +154,11 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
             }
 
 
-            foreach (CardInstance item in RunManager.Instance.PlayerDeck)
-            {
-                _data.AddPlayerDeckCard(new CardInstance(cardDB.GetCardSO(item.GetCardId()), modifierSystem, IModifierOwner.UserType.player, _data.player));
-            }
-
+            //foreach (CardInstance item in RunManager.Instance.PlayerDeck)
+            //{
+            //    _data.AddPlayerDeckCard(new CardInstance(cardDB.GetCardSO(item.GetCardId()), modifierSystem, IModifierOwner.UserType.player, _data.player));
+            //}
+            CreatePlayerDeck();
         }
     }
 
@@ -661,12 +661,16 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
     }
 
     // RunManager에 저장된 플레이어 덱을 실제 덱으로 불러오는 함수.
-    // 사용하려면 함수 주석 풀고 Start에서 그대로 호출하면 될듯.
     // 작성자: 이재우
-    /*
     private void CreatePlayerDeck()
     {
         RunManager runManager = RunManager.Instance;
+
+        if (runManager == null)
+        {
+            Debug.LogError("RunManager가 없습니다. 시작 씬에서 새 런을 시작하세요.", this);
+            return;
+        }
 
         foreach (PlayerCard entry in runManager.PlayerDeck)
         {
@@ -686,5 +690,4 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
             }
         }
     }
-    */
 }
