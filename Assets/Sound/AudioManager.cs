@@ -6,19 +6,20 @@ using static EventBus;
 
 public class AudioManager : MonoBehaviour
 {
-    public static AudioManager instance;
+    public static AudioManager instance;  
 
     [Header("#BGM")]
     public AudioClip bgmClip;
-    public float bgmVolume;
+    // public float bgmVolume;
     AudioSource bgmPlayer;
 
     [Header("#SFX")]
     public AudioClip[] sfxClip;
-    public float sfxVolume;
+    // public float sfxVolume;
     public int channels;
     AudioSource[] sfxPlayers;
     int channelIndex;
+    private RunManager volumeSettings;
 
     public enum Sfx { CardUse, Charge, Damage, Defense, DefenseSet}
 
@@ -39,6 +40,16 @@ public class AudioManager : MonoBehaviour
         EventBus.Subscribe<EventBus.PlayerAttackSuccess>(OnPlayerAttackSuccess);
         EventBus.Subscribe<EventBus.EnemyAttackSuccess>(OnEnemyAttackSuccess);
         EventBus.Subscribe<EventBus.AlarmText>(OnAlarmText);
+
+        volumeSettings = RunManager.Instance;
+        if (volumeSettings != null)
+        {
+            volumeSettings.BGMVolumeChanged += ApplyBGMVolume;
+            volumeSettings.SFXVolumeChanged += ApplySFXVolume;
+        }
+
+        ApplyBGMVolume(volumeSettings != null ? volumeSettings.VolumeBGM : 1f);
+        ApplySFXVolume(volumeSettings != null ? volumeSettings.VolumeSFX : 1f);
     }
 
     private void OnDisable()
@@ -47,6 +58,14 @@ public class AudioManager : MonoBehaviour
         EventBus.Unsubscribe<EventBus.PlayerAttackSuccess>(OnPlayerAttackSuccess);
         EventBus.Unsubscribe<EventBus.EnemyAttackSuccess>(OnEnemyAttackSuccess);
         EventBus.Unsubscribe<EventBus.AlarmText>(OnAlarmText);
+
+        if (volumeSettings != null)
+        {
+            volumeSettings.BGMVolumeChanged -= ApplyBGMVolume;
+            volumeSettings.SFXVolumeChanged -= ApplySFXVolume;
+        }
+
+        volumeSettings = null;
     }
 
     private void SoundInit()
@@ -56,7 +75,6 @@ public class AudioManager : MonoBehaviour
         bgmPlayer = bgmObject.AddComponent<AudioSource>();
         bgmPlayer.playOnAwake = false;
         bgmPlayer.loop = true;
-        bgmPlayer.volume = bgmVolume;
         bgmPlayer.clip = bgmClip;
 
         GameObject sfxObject = new GameObject("SFXPlayer");
@@ -66,10 +84,20 @@ public class AudioManager : MonoBehaviour
         {
             sfxPlayers[index] = sfxObject.AddComponent<AudioSource>();
             sfxPlayers[index].playOnAwake = false;
-            sfxPlayers[index].volume = sfxVolume;
         }
     }
     //AudioManager.instance.PlaySfs(Auido.Manager.Sfx.CardUse)
+
+    private void ApplyBGMVolume(float volume)
+    {
+        bgmPlayer.volume = volume / 20f;
+    }
+
+    private void ApplySFXVolume(float volume)
+    {
+        foreach (AudioSource player in sfxPlayers)
+            player.volume = volume * 0.9f;
+    }
 
     public void PlayBGM(bool isPlay)
     {
