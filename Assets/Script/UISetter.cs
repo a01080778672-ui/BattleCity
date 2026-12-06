@@ -7,7 +7,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 
-public class UISetter : MonoBehaviour//카드만 만지는 CardUISetter와 다르게 얘는 다른 UI를 업데이트 해줍니다.
+public partial class UISetter : MonoBehaviour//카드만 만지는 CardUISetter와 다르게 얘는 다른 UI를 업데이트 해줍니다.
 {
     [SerializeField] Canvas canvas;
 
@@ -15,7 +15,12 @@ public class UISetter : MonoBehaviour//카드만 만지는 CardUISetter와 다�
 
     [SerializeField] GameObject graveViewer;//무덤 창
 
+    [SerializeField] private RectTransform battleButtons;
+    [SerializeField] private TMP_Text deckViewerTitle;
+    [SerializeField] private TMP_Text graveViewerTitle;
+
     [SerializeField] GameObject logViewer;//로그창
+    [SerializeField] RectTransform logButton;
     [SerializeField] TextMeshProUGUI logText;//로그 텍스트(임시)
 
 
@@ -36,6 +41,7 @@ public class UISetter : MonoBehaviour//카드만 만지는 CardUISetter와 다�
 
     private void OnEnable()
     {
+        Canvas.preWillRenderCanvases += FitBattleControlsToCanvas;
         EventBus.Subscribe<EventBus.AlarmText>(e_Alarm);
         EventBus.Subscribe<EventBus.FSMChanged>(e_FSMTextChange);
         EventBus.Subscribe<EventBus.CardMouseIn>(e_CardMouseIn);
@@ -44,6 +50,7 @@ public class UISetter : MonoBehaviour//카드만 만지는 CardUISetter와 다�
 
     private void OnDisable()
     {
+        Canvas.preWillRenderCanvases -= FitBattleControlsToCanvas;
         EventBus.Unsubscribe<EventBus.AlarmText>(e_Alarm);
         EventBus.Unsubscribe<EventBus.FSMChanged>(e_FSMTextChange);
         EventBus.Unsubscribe<EventBus.CardMouseIn>(e_CardMouseIn);
@@ -178,24 +185,46 @@ public class UISetter : MonoBehaviour//카드만 만지는 CardUISetter와 다�
         });
     }
 
-    public void OpenDeck()//덱 버튼에 줄 예정
+    public void OpenDeck(bool isEnemy = false)//덱 버튼에 줄 예정
     {
-        EventBus.Publish<EventBus.DeckOpenButtonClicked>(new EventBus.DeckOpenButtonClicked());
+        if (deckViewerTitle != null) deckViewerTitle.text = isEnemy ? "적 덱" : "나의 덱";
+        EventBus.Publish(new EventBus.DeckOpenButtonClicked { isEnemy = isEnemy });
         deckViewer.transform.localScale = Vector3.one;
     }
     public void CloseDeck()//덱 닫기 버튼에 줄 예정
     {
         deckViewer.transform.localScale = Vector3.zero;
     }
-    public void OpenGrave()//무덤 버튼에 줄 예정
+    public void OpenGrave(bool isEnemy = false)//무덤 버튼에 줄 예정
     {
-        EventBus.Publish<EventBus.GraveOpenButtonClicked>(new EventBus.GraveOpenButtonClicked());
+        if (graveViewerTitle != null) graveViewerTitle.text = isEnemy ? "적 무덤" : "나의 무덤";
+        EventBus.Publish(new EventBus.GraveOpenButtonClicked { isEnemy = isEnemy });
         graveViewer.transform.localScale = Vector3.one;
     }
     public void CloseGrave()//무덤 닫기 버튼에 줄 예정
     {
         graveViewer.transform.localScale = Vector3.zero;
     }
+    private void FitBattleControlsToCanvas()
+    {
+        if (canvas == null) return;
+        var canvasRect = (RectTransform)canvas.rootCanvas.transform;
+        if (battleButtons != null && battleButtons.sizeDelta != canvasRect.rect.size)
+            battleButtons.sizeDelta = canvasRect.rect.size;
+
+        if (logButton == null) return;
+
+        var bar = (RectTransform)logButton.parent;
+        var canvasRight = canvasRect.TransformPoint(new Vector3(canvasRect.rect.xMax, 0f));
+        float visibleBarRight = Mathf.Min(bar.rect.xMax, bar.InverseTransformPoint(canvasRight).x);
+        var position = logButton.anchoredPosition;
+        float x = visibleBarRight - bar.rect.xMax - 8f;
+        if (Mathf.Approximately(position.x, x)) return;
+
+        position.x = x;
+        logButton.anchoredPosition = position;
+    }
+
     public void OpenLog()//로그 버튼에 줄 예정
     {
         EventBus.Publish<EventBus.LogOpenButtonClicked>(new EventBus.LogOpenButtonClicked());

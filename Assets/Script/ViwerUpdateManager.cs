@@ -21,11 +21,11 @@ public class ViwerUpdateManager : MonoBehaviour //무덤창, 덱 창이 열리려 할때 현
     }
     void e_DeckOpen(EventBus.DeckOpenButtonClicked e)
     {
-        EventBus.Publish<EventBus.UpdateDeck>(new EventBus.UpdateDeck { cards = _data.player.DeckCards });
+        EventBus.Publish<EventBus.UpdateDeck>(new EventBus.UpdateDeck { cards = (e.isEnemy ? _data.enemy : _data.player).DeckCards });
     }
     void e_GraveOpen(EventBus.GraveOpenButtonClicked e)
     {
-        EventBus.Publish<EventBus.UpdateGrave>(new EventBus.UpdateGrave { cards = _data.player.GraveCards });
+        EventBus.Publish<EventBus.UpdateGrave>(new EventBus.UpdateGrave { cards = (e.isEnemy ? _data.enemy : _data.player).GraveCards });
     }
     void e_LogOpen(EventBus.LogOpenButtonClicked e)
     {

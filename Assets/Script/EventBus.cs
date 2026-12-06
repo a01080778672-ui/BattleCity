@@ -71,8 +71,8 @@ public static class EventBus
 
     public struct FSMChanged { public GameState prev; public GameState curr; }//상태기 ???에서 ??? 로 바뀌었어요
 
-    public struct GraveOpenButtonClicked { }//무덤 버튼이 눌렸어요
-    public struct DeckOpenButtonClicked { }//덱 버튼이 눌렸어요
+    public struct GraveOpenButtonClicked { public bool isEnemy; }//무덤 버튼이 눌렸어요
+    public struct DeckOpenButtonClicked { public bool isEnemy; }//덱 버튼이 눌렸어요
 
     public struct LogOpenButtonClicked { }//로그 보기 버튼이 눌렸어요
     public struct CheckSelectedCardLive { }//무슨 카드가 손패에서 나갔어요(현재 선택한 카드를 null처리 할까말까 결정하기 위해서 있음)
