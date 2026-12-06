@@ -22,10 +22,10 @@ using static EventBus;
  
  */
 
-public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler     //카드 하나하나마다 부착될 카드 컴포넌트이다.
+public class CardView : MonoBehaviour,IPointerEnterHandler,IPointerExitHandler,IPointerDownHandler     //카드 하나하나마다 부착될 카드 컴포넌트이다.
 {
-
-
+   
+    
 
     enum CardType
     {
@@ -35,10 +35,12 @@ public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     [SerializeField] CardType cardtype;
 
 
-    [SerializeField] GameObject cardCostParent;
+ 
     [SerializeField] TextMeshProUGUI CardNameText;
     [SerializeField] TextMeshProUGUI CardTypeText;
+    [SerializeField] TextMeshProUGUI cardCostText;
     [SerializeField] TextMeshProUGUI cardEffectText;
+
     [SerializeField] TextMeshProUGUI BottomDamageNumberText;
     [SerializeField] TextMeshProUGUI BottomPowerNumbercardEffectText;
 
@@ -49,17 +51,7 @@ public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     [SerializeField] GameObject m_Card;//보이는 카드 자체를 말함
     [SerializeField] GameObject m_FrontSide;//앞면
     [SerializeField] GameObject m_backSide;//카드의 뒷면
-    [SerializeField] GameObject m_RedcostIcon;     // 카드 코스트 아이콘
-    [SerializeField] GameObject m_BluecostIcon;     // 카드 코스트 아이콘
-    [SerializeField] GameObject m_BlackcostIcon;     // 카드 코스트 아이콘
-    [SerializeField] GameObject m_GraycostIcon;     // 카드 코스트 아이콘
-    [SerializeField] GameObject m_GreencostIcon;
-    [SerializeField] GameObject m_WhitecostIcon;     // 카드 코스트 아이콘
-    [SerializeField] GameObject m_NoColorcostIcon;
-
-
-
-
+    [SerializeField] GameObject m_costIcon;     // 카드 코스트 아이콘
     [SerializeField] Image illustration;//일러스트 부분
 
 
@@ -93,7 +85,7 @@ public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 
 
 
-    private bool HOVERMOD_DO_NOT_USE = false;
+    private bool HOVERMOD_DO_NOT_USE=false;
     public bool HoverMod
     {
         get
@@ -103,12 +95,12 @@ public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 
         set
         {
-
-            if (cardtype is CardType.viewerCard) return;
+         
+            if ( cardtype is CardType.viewerCard) return;
             HOVERMOD_DO_NOT_USE = value;
 
-
-            reSizeCard(0.1f);
+        
+            reSizeCard( 0.1f);
 
         }
 
@@ -123,22 +115,21 @@ public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
         }
         set
         {
-            if (cardtype is CardType.viewerCard) return;
+            if ( cardtype is CardType.viewerCard) return;
 
 
 
             ATTACKMOD_DO_NOT_USE = value;
 
+ 
 
-
-            reSizeCard(0.5f);
+            reSizeCard( 0.5f);
         }
     }
 
 
-    private bool SELECTED_DO_NOT_USE = false;
-    public bool selected
-    {//참일시 카드가 살짝 위로 감
+    private bool SELECTED_DO_NOT_USE=false;
+    public bool selected {//참일시 카드가 살짝 위로 감
         get
         {
             return SELECTED_DO_NOT_USE;
@@ -150,27 +141,26 @@ public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 
             SELECTED_DO_NOT_USE = value;
 
-            if (value == true)//여기로 왔다면 거짓->참 이 되었을것.
+            if(value==true)//여기로 왔다면 거짓->참 이 되었을것.
             {
                 m_Card.transform.localPosition = new Vector3(0, 0, 0);
                 m_Card.transform.DOLocalMove(new Vector3(0, 20f, 0), 0.2f);
 
 
-
-
-                HoverMod = false;
+              
+               
+              HoverMod = false;
             }
-            else if (value == false)
+            else if(value==false)
             {
-                m_Card.transform.DOLocalMove(new Vector3(0, 0, 0), 0.2f);
+                m_Card.transform.DOLocalMove(new Vector3(0,0,0), 0.2f);
 
 
-
+          
             }
 
 
-        }
-    }//프로퍼티를 이용해,함수가 true가 되거나 false가 될때 특정한 로직을 같이 곁들어 실행하도록 강제할 수 있다
+        }}//프로퍼티를 이용해,함수가 true가 되거나 false가 될때 특정한 로직을 같이 곁들어 실행하도록 강제할 수 있다
 
     private bool ISFRONT_DO_NOT_USE = false;
     public bool isFront //카드 회전 연출용
@@ -181,30 +171,30 @@ public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
         }
         set
         {
-            if (ISFRONT_DO_NOT_USE == value || cardtype == CardType.viewerCard || m_backSide == null) return;
+            if (ISFRONT_DO_NOT_USE == value || cardtype == CardType.viewerCard|| m_backSide==null) return;
 
             if (value == true)//여기오면 앞으로 뒤집기
             {
-                RectTransform rect = m_Card.GetComponent<RectTransform>();
+                RectTransform rect = m_Card. GetComponent<RectTransform>();
 
                 Image backImg = m_backSide.GetComponent<Image>();
-
+     
 
                 rect.DOLocalRotate(new Vector3(0, 90, 0), 0.25f).OnComplete(() => { backImg.enabled = false; rect.DOLocalRotate(new Vector3(0, 0, 0), 0.25f); });
-
+         
 
             }
             else//여기오면 뒤로 뒤집기
             {
                 RectTransform rect = m_Card.GetComponent<RectTransform>();
-
+    
                 Image backImg = m_backSide.GetComponent<Image>();
 
-                rect.DOLocalRotate(new Vector3(0, 90, 0), 0.25f).OnComplete(() => { backImg.enabled = true; rect.DOLocalRotate(new Vector3(0, 0, 0), 0.25f); });
+                rect.DOLocalRotate(new Vector3(0, 90, 0), 0.25f).OnComplete(() => {  backImg.enabled = true; rect.DOLocalRotate(new Vector3(0, 0, 0), 0.25f);  } );
             }
 
 
-            ISFRONT_DO_NOT_USE = value;
+            ISFRONT_DO_NOT_USE=value;
         }
     }
 
@@ -216,10 +206,10 @@ public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 
 
 
-        if (clearMod) finalSize = 0.1f;
+        if(clearMod) finalSize = 0.1f;
 
-
-        transform.DOScale(Vector3.one * finalSize, speed);
+ 
+        transform.DOScale(Vector3.one*finalSize, speed);
     }
 
     private void OnEnable()
@@ -227,7 +217,7 @@ public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
         EventBus.Subscribe<EventBus.FSMChanged>(e_FSMchanged);
         EventBus.Subscribe<EventBus.CardBuffChanged>(e_BuffChanged);
         EventBus.Subscribe<EventBus.EntityBuffChanged>(e_BuffChanged);
-
+        
     }
 
     private void OnDisable()
@@ -251,7 +241,7 @@ public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 
     void e_BuffChanged(EventBus.CardBuffChanged e)
     {
-        if (e.card == this.cardInstance)
+        if(e.card==this.cardInstance)
         {
             Init(this.cardInstance);
         }
@@ -260,7 +250,7 @@ public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 
     public void OnPointerEnter(PointerEventData eventData)//마우스 올라왔을때
     {
-        if (clickAble == false) return;
+        if(clickAble==false)return;
         EventBus.Publish<EventBus.CardMouseIn>(new CardMouseIn { card = this });
 
         if (cardtype == CardType.handCard && selected == false)
@@ -272,7 +262,7 @@ public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 
         }
 
-
+      
     }
 
     public void OnPointerExit(PointerEventData eventData)//마우스 내려왔을때
@@ -308,22 +298,20 @@ public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
         selected = false;//프로퍼티에 초기화
         clickAble = true;
 
+        
 
-
-        if (cardInstance.isCardDataSOVaild() == true)
+        if (cardInstance.isCardDataSOVaild()==true)
         {
 
 
-            DisplayCost(cardInstance.GetCardCost());
-
-
-            CardNameText.text = cardInstance.GetCardName();
+            DisplayCost(cardInstance.GetCardCost()[0].cost, m_costIcon);
+            CardNameText.text=cardInstance.GetCardName();
             BottomDamageNumberText.text = cardInstance.GetAttack().ToString();
             BottomPowerNumbercardEffectText.text = cardInstance.GetPower().ToString();
 
 
 
-            cardEffectText.text = "";
+            cardEffectText .text = "";
             illustration.sprite = cardInstance.GetIllustration();
 
 
@@ -335,15 +323,15 @@ public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
                     {
                         cardEffectText.text += condition.GetEvaluateScript() + "\n";//우선 조건이 있으면 조건을 적음
                     }
-
+             
                 }
                 cardEffectText.text += effect.effects.GetCardScript(effect.effectPower) + "\n";//적중효과를 적음
-
+               
             }
 
             if (cardInstance.GetCardType() is CardDataSO.CardType.Block)
             {
-
+   
                 cardEffectText.text += string.Format("{0}방어력", cardInstance.GetBlockPower()) + "\n";
             }
             switch (cardInstance.GetCardType())
@@ -363,7 +351,7 @@ public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
         {
             Debug.Log("카드데이터가 안왔다");
         }
-        if (cardInstance != null)
+        if(cardInstance != null)
         {
             this.cardInstance = cardInstance;
         }
@@ -374,88 +362,80 @@ public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     }
 
     // 카드 코스트 아이콘을 출력하는 함수 추가 ================================== 26.07.03 이재우 업데이트
-    public void DisplayCost(CardDataSO.Cost[] costs)
+    public void DisplayCost(int cost, GameObject costIconObj)
     {
+        if (costIconObj == null)
+            return;
 
+        // 원본 코스트 아이콘의 위치 가져오기
+        RectTransform baseRect = costIconObj.GetComponent<RectTransform>();
 
+        if (baseRect == null)
+        {
+            Debug.LogWarning("costIconObj에 RectTransform이 없습니다.");
+            return;
+        }
+
+        // 원본 코스트 아이콘을 복사 생성하기 위한 부모 지정
+        Transform parent = costIconObj.transform.parent;
+
+        string clonePrefix = "CostIconClone_";
 
         // 만약 이전에 코스트 아이콘이 이미 생성되어 있었다면 모두 지우기
-        for (int i = cardCostParent.transform.childCount - 1; i >= 0; i--)
+        for (int i = parent.childCount - 1; i >= 0; i--)
         {
-            Transform child = cardCostParent.transform.GetChild(i);
-            Destroy(child.gameObject);
+            Transform child = parent.GetChild(i);
+
+            if (child.gameObject != costIconObj && child.name.StartsWith(clonePrefix))
+            {
+                Destroy(child.gameObject);
+            }
         }
 
-
-        foreach (var currCost in costs)
+        // 코스트가 0인 카드는 아이콘 출력하지 않음.
+        if (cost <= 0)
         {
-            switch (currCost.color)
+            costIconObj.SetActive(false);
+            return;
+        }
+
+        costIconObj.SetActive(true);
+
+        // 원본 코스트 아이콘의 현재 위치
+        Vector2 startPos = baseRect.anchoredPosition;
+        float xSpacing = -11f;  // 코스트 아이콘 사이의 간격
+
+        // 카드의 코스트가 1 이라면 원본 아이콘 그대로 사용. 그 이상이라면 코스트 만큼 반복해서 생성
+        for (int i = 0; i < cost; i++)
+        {
+            GameObject iconObj;
+
+            if (i == 0)
             {
-                case CardDataSO.ColorType.red:
-                    for (int j = 0; j < currCost.cost; j++)
-                    {
-                        GameObject newCostObj = Instantiate(m_RedcostIcon);
-                        newCostObj.transform.SetParent(cardCostParent.transform, false);
-                    }
-                    break;
-                case CardDataSO.ColorType.green:
-                    for (int j = 0; j < currCost.cost; j++)
-                    {
-                        GameObject newCostObj = Instantiate(m_GreencostIcon);
-                        newCostObj.transform.SetParent(cardCostParent.transform, false);
-                    }
-                    break;
-
-                case CardDataSO.ColorType.blue:
-                    for (int j = 0; j < currCost.cost; j++)
-                    {
-                        GameObject newCostObj = Instantiate(m_BluecostIcon);
-                        newCostObj.transform.SetParent(cardCostParent.transform, false);
-                    }
-                    break;
-
-                case CardDataSO.ColorType.gray:
-                    for (int j = 0; j < currCost.cost; j++)
-                    {
-                        GameObject newCostObj = Instantiate(m_GraycostIcon);
-                        newCostObj.transform.SetParent(cardCostParent.transform, false);
-                    }
-                    break;
-
-                case CardDataSO.ColorType.white:
-                    for (int j = 0; j < currCost.cost; j++)
-                    {
-                        GameObject newCostObj = Instantiate(m_WhitecostIcon);
-                        newCostObj.transform.SetParent(cardCostParent.transform, false);
-                    }
-                    break;
-                case CardDataSO.ColorType.black:
-                    for (int j = 0; j < currCost.cost; j++)
-                    {
-                        GameObject newCostObj = Instantiate(m_BlackcostIcon);
-                        newCostObj.transform.SetParent(cardCostParent.transform, false);
-                    }
-                    break;
-                case CardDataSO.ColorType.colorless:
-                    for (int j = 0; j < currCost.cost; j++)
-                    {
-                        GameObject newCostObj = Instantiate(m_NoColorcostIcon);
-                        newCostObj.transform.SetParent(cardCostParent.transform, false);
-                    }
-                    break;
-
-
+                iconObj = costIconObj;
+            }
+            else
+            {
+                iconObj = Instantiate(costIconObj, parent);
+                iconObj.name = $"{clonePrefix}{i + 1}";
             }
 
+            RectTransform rect = iconObj.GetComponent<RectTransform>();
 
+            rect.anchoredPosition = new Vector2(
+                startPos.x + xSpacing * i,
+                startPos.y
+            );
 
+            rect.localScale = baseRect.localScale;
+            rect.sizeDelta = baseRect.sizeDelta;
 
-
-
-
+            iconObj.SetActive(true);
         }
-
-
-
     }
+
+
+
+
+
 }

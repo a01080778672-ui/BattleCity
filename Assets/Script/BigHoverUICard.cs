@@ -12,16 +12,11 @@ public class BigHoverUICard : MonoBehaviour
     [SerializeField] GameObject BigHoverUiCard;
     [SerializeField] TextMeshProUGUI CardNameText;
     [SerializeField] TextMeshProUGUI CardTypeText;
+    [SerializeField] TextMeshProUGUI CardCostText;
     [SerializeField] TextMeshProUGUI CardEffectText;
     [SerializeField] TextMeshProUGUI CardBottomAttackNumberText;
     [SerializeField] TextMeshProUGUI CardBottomPowerNumberText;
-    [SerializeField] GameObject m_RedcostIcon;     // 카드 코스트 아이콘
-    [SerializeField] GameObject m_BluecostIcon;     // 카드 코스트 아이콘
-    [SerializeField] GameObject m_BlackcostIcon;     // 카드 코스트 아이콘
-    [SerializeField] GameObject m_GraycostIcon;     // 카드 코스트 아이콘
-    [SerializeField] GameObject m_GreencostIcon;
-    [SerializeField] GameObject m_WhitecostIcon;     // 카드 코스트 아이콘
-    [SerializeField] GameObject m_NoColorcostIcon;
+    [SerializeField] GameObject m_cardIcon;
     [SerializeField] Image illustration;
 
     [SerializeField]CardDB cardDB;
@@ -43,13 +38,10 @@ public class BigHoverUICard : MonoBehaviour
 
         if (card.cardInstance.isCardDataSOVaild() == true)
         {
-     
+            CardCostText.text = cardso.cardCost[0].cost.ToString() + " 코스트";
 
-           
-            card.DisplayCost(card.cardInstance.GetCardCost());
-               
-          
-            CardNameText.text = card.cardInstance.GetCardName();
+             card.DisplayCost(card.cardInstance.GetCardCost()[0].cost, m_cardIcon);
+             CardNameText.text = card.cardInstance.GetCardName();
              CardBottomAttackNumberText.text = card.cardInstance.GetAttack().ToString();
             CardBottomPowerNumberText.text = card.cardInstance.GetPower().ToString();
 

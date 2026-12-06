@@ -7,19 +7,19 @@ using UnityEngine;
 using UnityEngine.UI;
 
 
-public class UISetter : MonoBehaviour//ì¹´ë“œë§Œ ë§Œì§€ëŠ” CardUISetterì™€ ë‹¤ë¥´ê²Œ ì–˜ëŠ” ë‹¤ë¥¸ UIë¥¼ ì—…ë°ì´íŠ¸ í•´ì¤ë‹ˆë‹¤.
+public class UISetter : MonoBehaviour//Ä«µå¸¸ ¸¸Áö´Â CardUISetter¿Í ´Ù¸£°Ô ¾ê´Â ´Ù¸¥ UI¸¦ ¾÷µ¥ÀÌÆ® ÇØÁİ´Ï´Ù.
 {
     [SerializeField] Canvas canvas;
 
-    [SerializeField] GameObject deckViewer;//ë± ì°½
+    [SerializeField] GameObject deckViewer;//µ¦ Ã¢
 
-    [SerializeField] GameObject graveViewer;//ë¬´ë¤ ì°½
+    [SerializeField] GameObject graveViewer;//¹«´ı Ã¢
 
-    [SerializeField] GameObject logViewer;//ë¡œê·¸ì°½
-    [SerializeField] TextMeshProUGUI logText;//ë¡œê·¸ í…ìŠ¤íŠ¸(ì„ì‹œ)
+    [SerializeField] GameObject logViewer;//·Î±×Ã¢
+    [SerializeField] TextMeshProUGUI logText;//·Î±× ÅØ½ºÆ®(ÀÓ½Ã)
 
 
-    [SerializeField] TextMeshProUGUI[] alarmText;//ì—¬ëŸ¬ê°œì˜ ì•ŒëŒì´ í•„ìš”í• ë•Œë¥¼ ëŒ€ë¹„í•˜ì—¬ ë°°ì—´ë¡œ ë°›ìŒ
+    [SerializeField] TextMeshProUGUI[] alarmText;//¿©·¯°³ÀÇ ¾Ë¶÷ÀÌ ÇÊ¿äÇÒ¶§¸¦ ´ëºñÇÏ¿© ¹è¿­·Î ¹ŞÀ½
     [SerializeField] RectTransform alarmPos;
     [SerializeField] TextMeshProUGUI FSMuiText;
 
@@ -52,7 +52,7 @@ public class UISetter : MonoBehaviour//ì¹´ë“œë§Œ ë§Œì§€ëŠ” CardUISetterì™€ ë‹¤ë¥
     }
 
   
-    void e_CardMouseIn(EventBus.CardMouseIn e)//ì–´ë–¤ ì¹´ë“œì— ë§ˆìš°ìŠ¤ê°€ ë“¤ì–´ì˜¤ë©´
+    void e_CardMouseIn(EventBus.CardMouseIn e)//¾î¶² Ä«µå¿¡ ¸¶¿ì½º°¡ µé¾î¿À¸é
     {
         if (e.card == null||e.card.isFront==false) return;
         HoverUICard.ChangeCard(e.card);
@@ -68,25 +68,25 @@ public class UISetter : MonoBehaviour//ì¹´ë“œë§Œ ë§Œì§€ëŠ” CardUISetterì™€ ë‹¤ë¥
         switch (e.curr)
         {
             case PlayerMainPhaseState:
-                FSMuiText.text = "í”Œë ˆì´ì–´ ë©”ì¸ í˜ì´ì¦ˆ";
+                FSMuiText.text = "ÇÃ·¹ÀÌ¾î ¸ŞÀÎ ÆäÀÌÁî";
                 break;
             case PlayerSettingBlockPhaseState:
-                FSMuiText.text = "í”Œë ˆì´ì–´ ë°©ì–´ì„¸íŒ… í˜ì´ì¦ˆ";
+                FSMuiText.text = "ÇÃ·¹ÀÌ¾î ¹æ¾î¼¼ÆÃ ÆäÀÌÁî";
                 break;
             case PlayerTryBlockPhaseState:
-                FSMuiText.text = "í”Œë ˆì´ì–´ ë°©ì–´ì‹œë„ í˜ì´ì¦ˆ";
+                FSMuiText.text = "ÇÃ·¹ÀÌ¾î ¹æ¾î½Ãµµ ÆäÀÌÁî";
                 break;
             case EnemyMainPhaseState:
-                FSMuiText.text = "ì ì˜ ë©”ì¸ í˜ì´ì¦ˆ";
+                FSMuiText.text = "ÀûÀÇ ¸ŞÀÎ ÆäÀÌÁî";
                 break;
             case EnemySettingBlockPhaseState:
-                FSMuiText.text = "ì ì˜ ë°©ì–´ì„¸íŒ… í˜ì´ì¦ˆ";
+                FSMuiText.text = "ÀûÀÇ ¹æ¾î¼¼ÆÃ ÆäÀÌÁî";
                 break;
             case EnemyTryBlockPhaseState:
-                FSMuiText.text = "ì ì˜ ë°©ì–´ì‹œë„ í˜ì´ì¦ˆ";
+                FSMuiText.text = "ÀûÀÇ ¹æ¾î½Ãµµ ÆäÀÌÁî";
                 break;
             case StartSettingState:
-                FSMuiText.text = "ê²Œì„ì‹œì‘ í˜ì´ì¦ˆ";
+                FSMuiText.text = "°ÔÀÓ½ÃÀÛ ÆäÀÌÁî";
                 break;
 
 
@@ -102,14 +102,14 @@ public class UISetter : MonoBehaviour//ì¹´ë“œë§Œ ë§Œì§€ëŠ” CardUISetterì™€ ë‹¤ë¥
     void SetAlarm(string text)
     {
       
-        foreach (var item in alarmText)//ì•ŒëŒ í…ìŠ¤íŠ¸ë“¤ ì¤‘ì—ì„œ ë°˜ë³µë¬¸ì„ ëŒë¦¼
+        foreach (var item in alarmText)//¾Ë¶÷ ÅØ½ºÆ®µé Áß¿¡¼­ ¹İº¹¹®À» µ¹¸²
         {
-            if (!item.gameObject.activeSelf)//ê·¸ í…ìŠ¤íŠ¸ ì¤‘ì—ì„œ ì‚´ì•„ìˆì§€ ì•Šì€ ë†ˆì´ë¼ë©´
+            if (!item.gameObject.activeSelf)//±× ÅØ½ºÆ® Áß¿¡¼­ »ì¾ÆÀÖÁö ¾ÊÀº ³ğÀÌ¶ó¸é
             {
-                item.gameObject.SetActive(true);//ë‹¤ì‹œ í™œì„±í™” ì‹œí‚´
-                item.text = text;//í…ìŠ¤íŠ¸ë„ ì´ˆê¸°í™”
-                item.rectTransform.position = alarmPos.position;//ìœ„ì¹˜ë„ ì²«ë²ˆì§¸ë¡œ
-                PlayAlarmFade(item, alarmInitTime, alarmFadeTime);//ë‘íŠœìœˆ ì¬ìƒ ì‹œì‘! 
+                item.gameObject.SetActive(true);//´Ù½Ã È°¼ºÈ­ ½ÃÅ´
+                item.text = text;//ÅØ½ºÆ®µµ ÃÊ±âÈ­
+                item.rectTransform.position = alarmPos.position;//À§Ä¡µµ Ã¹¹øÂ°·Î
+                PlayAlarmFade(item, alarmInitTime, alarmFadeTime);//µÎÆ©À© Àç»ı ½ÃÀÛ! 
              
                 foreach (var item2 in alarmText)
                 {
@@ -125,7 +125,7 @@ public class UISetter : MonoBehaviour//ì¹´ë“œë§Œ ë§Œì§€ëŠ” CardUISetterì™€ ë‹¤ë¥
         }
 
 
-        //ì—¬ê¸° ë°‘ìœ¼ë¡œ ê°”ë‹¤ëŠ” ëœ»ì€ ì‰¬ê³ ìˆëŠ” ì•Œë¦¼ í…ìŠ¤íŠ¸ê°€ ì—†ë‹¤ëŠ” ëœ»ì„.
+        //¿©±â ¹ØÀ¸·Î °¬´Ù´Â ¶æÀº ½¬°íÀÖ´Â ¾Ë¸² ÅØ½ºÆ®°¡ ¾ø´Ù´Â ¶æÀÓ.
 
 
 
@@ -143,9 +143,9 @@ public class UISetter : MonoBehaviour//ì¹´ë“œë§Œ ë§Œì§€ëŠ” CardUISetterì™€ ë‹¤ë¥
                 remindText = item;
             }
         }
-        remindText.text = text;//ê°€ì¥ ìœ„ì— ìˆë˜ ë†ˆì„ ê°€ì ¸ì™€ í…ìŠ¤íŠ¸ ì´ˆê¸°í™”
-        remindText.rectTransform.position = alarmPos.position;//ìœ„ì¹˜ë„ ì²«ë²ˆì§¸ë¡œ
-        PlayAlarmFade(remindText, alarmInitTime, alarmFadeTime);//ë‘íŠœìœˆ ì¬ìƒ ì‹œì‘! 
+        remindText.text = text;//°¡Àå À§¿¡ ÀÖ´ø ³ğÀ» °¡Á®¿Í ÅØ½ºÆ® ÃÊ±âÈ­
+        remindText.rectTransform.position = alarmPos.position;//À§Ä¡µµ Ã¹¹øÂ°·Î
+        PlayAlarmFade(remindText, alarmInitTime, alarmFadeTime);//µÎÆ©À© Àç»ı ½ÃÀÛ! 
         
         
         foreach (var item in alarmText)
@@ -157,51 +157,51 @@ public class UISetter : MonoBehaviour//ì¹´ë“œë§Œ ë§Œì§€ëŠ” CardUISetterì™€ ë‹¤ë¥
         }
 
     }
-    void PlayAlarmFade(TextMeshProUGUI text,float initTime,float fadeTime)//ë‘íŠœìœˆì„ ì´ìš©í•´ ë§Œë“¤ì–´ì§
+    void PlayAlarmFade(TextMeshProUGUI text,float initTime,float fadeTime)//µÎÆ©À©À» ÀÌ¿ëÇØ ¸¸µé¾îÁü
     {
-        DOTween.Kill(text);//ì´ë¯¸ ë¶™ì–´ìˆë˜ ë‘íŠœìœˆì„ ì œê±°í•´ì•¼í•¨
+        DOTween.Kill(text);//ÀÌ¹Ì ºÙ¾îÀÖ´ø µÎÆ©À©À» Á¦°ÅÇØ¾ßÇÔ
         text.alpha = 1.0f;
 
         Sequence seq = DOTween.Sequence();
         seq.SetTarget(text);
         
        
-        seq.AppendInterval(initTime); // 5ì´ˆ ëŒ€ê¸°
+        seq.AppendInterval(initTime); // 5ÃÊ ´ë±â
 
         seq.Append(
-            text.DOFade(0f, fadeTime) // 1ì´ˆ ë™ì•ˆ í˜ì´ë“œ ì•„ì›ƒ
+            text.DOFade(0f, fadeTime) // 1ÃÊ µ¿¾È ÆäÀÌµå ¾Æ¿ô
         );
 
         seq.OnComplete(() =>
         {
-            text.gameObject.SetActive(false);//ì „ë¶€ ì‹¤í–‰ ì™„ë£Œì‹œ ë¹„í™œì„±í™”í•¨
+            text.gameObject.SetActive(false);//ÀüºÎ ½ÇÇà ¿Ï·á½Ã ºñÈ°¼ºÈ­ÇÔ
         });
     }
 
-    public void OpenDeck()//ë± ë²„íŠ¼ì— ì¤„ ì˜ˆì •
+    public void OpenDeck()//µ¦ ¹öÆ°¿¡ ÁÙ ¿¹Á¤
     {
         EventBus.Publish<EventBus.DeckOpenButtonClicked>(new EventBus.DeckOpenButtonClicked());
         deckViewer.transform.localScale = Vector3.one;
     }
-    public void CloseDeck()//ë± ë‹«ê¸° ë²„íŠ¼ì— ì¤„ ì˜ˆì •
+    public void CloseDeck()//µ¦ ´İ±â ¹öÆ°¿¡ ÁÙ ¿¹Á¤
     {
         deckViewer.transform.localScale = Vector3.zero;
     }
-    public void OpenGrave()//ë¬´ë¤ ë²„íŠ¼ì— ì¤„ ì˜ˆì •
+    public void OpenGrave()//¹«´ı ¹öÆ°¿¡ ÁÙ ¿¹Á¤
     {
         EventBus.Publish<EventBus.GraveOpenButtonClicked>(new EventBus.GraveOpenButtonClicked());
         graveViewer.transform.localScale = Vector3.one;
     }
-    public void CloseGrave()//ë¬´ë¤ ë‹«ê¸° ë²„íŠ¼ì— ì¤„ ì˜ˆì •
+    public void CloseGrave()//¹«´ı ´İ±â ¹öÆ°¿¡ ÁÙ ¿¹Á¤
     {
         graveViewer.transform.localScale = Vector3.zero;
     }
-    public void OpenLog()//ë¡œê·¸ ë²„íŠ¼ì— ì¤„ ì˜ˆì •
+    public void OpenLog()//·Î±× ¹öÆ°¿¡ ÁÙ ¿¹Á¤
     {
         EventBus.Publish<EventBus.LogOpenButtonClicked>(new EventBus.LogOpenButtonClicked());
         logViewer.transform.localScale = Vector3.one;
     }
-    public void CloseLog()//ë¡œê·¸ ë‹«ê¸° ë²„íŠ¼ì— ì¤„ ì˜ˆì •
+    public void CloseLog()//·Î±× ´İ±â ¹öÆ°¿¡ ÁÙ ¿¹Á¤
     {
         logViewer.transform.localScale = Vector3.zero;
     }
