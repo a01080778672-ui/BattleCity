@@ -6,6 +6,8 @@ public class OptionManager : MonoBehaviour
 {
     [Header("Option UI")]
     [SerializeField] private GameObject optionMenu;
+    [SerializeField] private GameObject tutorialWindow;
+    [SerializeField] private Transform tutorialParent;
     [SerializeField] private Slider BGMSlider;
     [SerializeField] private Slider SFXSlider;
 
@@ -49,5 +51,10 @@ public class OptionManager : MonoBehaviour
             return;
 
         RunManager.Instance.SetSFXVolume(volume);
+    }
+
+    public void ActiveTutorial()
+    {
+        Instantiate(tutorialWindow, tutorialParent, false);
     }
 }
