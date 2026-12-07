@@ -26,6 +26,8 @@ public class EventManager : MonoBehaviour
             // BattleResultManager sends both non-terminal outcomes back through this scene.
             if (run.HasCompletedAllWeeks)
             {
+                run.EndRun();
+
                 SceneManager.LoadScene("GameClearScene");
                 return;
             }

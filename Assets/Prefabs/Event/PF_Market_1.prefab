@@ -190,7 +190,7 @@ MonoBehaviour:
   selectionSpeed: 100
   minPrice: 2
   maxPrice: 5
-  CheckWindow: {fileID: 0}
+  CheckWindow: {fileID: 2244130165964615102}
 --- !u!1 &811230710000000010
 GameObject:
   m_ObjectHideFlags: 0

@@ -34,6 +34,8 @@ public class RunManager : MonoBehaviour
     [SerializeField] private int playerGold = 0;
     [SerializeField] private int playerIncome = 5;
 
+    [SerializeField] private bool isPlayerSawTutorial = false;
+
     private List<PlayerCard> playerStartDeck = new List<PlayerCard>();
     private List<PlayerCard> playerDeck = new List<PlayerCard>();
     // private List<PlayerCard> playerInventory = new List<PlayerCard>();
@@ -63,6 +65,7 @@ public class RunManager : MonoBehaviour
     public int MaxWeek => maxWeek;
     public int PlayerGold => playerGold;
     public int PlayerIncome => playerIncome;
+    public bool IsPlayerSawTutorial => isPlayerSawTutorial;
     public float VolumeBGM => volumeBGM;
     public float VolumeSFX => volumeSFX;
 
@@ -192,7 +195,7 @@ public class RunManager : MonoBehaviour
         playerWin = 0;
         week = 0;
         playerGold = 0;
-        playerDeck = playerStartDeck;
+        playerDeck = new List<PlayerCard>(playerStartDeck);
         // playerInventory.Clear();    // 시작 인벤토리는 여기에 넣으면 됨
         completedEvents = 0;
         SelectedEvent = null;
@@ -247,5 +250,18 @@ public class RunManager : MonoBehaviour
 
         volumeSFX = volume;
         SFXVolumeChanged?.Invoke(volume);
+    }
+
+    public void PlayerSawTutorial()
+    {
+        isPlayerSawTutorial = true;
+    }
+
+    public void EndRun()
+    {
+        if (Instance != this) return;
+
+        Instance = null;
+        Destroy(gameObject);
     }
 }

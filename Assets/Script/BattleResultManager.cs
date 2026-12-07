@@ -46,11 +46,13 @@ public class BattleResultManager : MonoBehaviour
 
     public void LoadGameClearScene()
     {
+        RunManager.Instance?.EndRun();
         SceneManager.LoadScene(gameClearSceneName);
     }
 
     public void LoadGameOverScene()
     {
+        RunManager.Instance?.EndRun();
         SceneManager.LoadScene(gameOverSceneName);
     }
 
