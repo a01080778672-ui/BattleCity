@@ -26,6 +26,7 @@ public class TutorialManager : MonoBehaviour
     [SerializeField] private TextMeshProUGUI tutorialPage;
     [SerializeField] private Button prevButton;
     [SerializeField] private TextMeshProUGUI nextButtonText;
+    [SerializeField] private TMP_SpriteAsset anyEnergyIcon;
    
     private void Start()
     {
@@ -87,6 +88,9 @@ public class TutorialManager : MonoBehaviour
 
     private void SetTutorialDesc()
     {
+        tutorialDesc.spriteAsset = anyEnergyIcon;
+        tutorialDesc.richText = true;
+
         tutorials[0].description
             = "공격 카드를 사용해 적을 쓰러트리세요. 사용된 카드는 버린 카드 더미로 옮겨집니다.\n\n" +
             "공격 카드는 파워와 대미지 두 가지 수치를 가집니다.\n\n" +
@@ -101,7 +105,7 @@ public class TutorialManager : MonoBehaviour
         tutorials[2].description
             = "카드에 마우스를 갖다 대서 상세 정보를 볼 수 있습니다.\n\n" +
             "카드를 사용할 때는 에너지가 소모되며 카드가 소모하는 에너지의 양은 카드의 우측 상단에 아이콘으로 표시됩니다.\n\n" +
-            "에너지에는 색이 존재합니다. 또한       과 같은 숫자 코스트가 존재하는데, 이는 무작위 에너지를 1개 지불해야 한다는 뜻입니다";
+            "에너지에는 색이 존재합니다. 또한 <sprite name=\"UI_AnyEnergy_Tutorial\">과 같은 숫자 코스트가 존재하는데, 이는 무작위 에너지를 1개 지불해야 한다는 뜻입니다";
 
         tutorials[3].description
             = "에너지 창에는 현재 에너지가 얼마나 남았는지가 표시됩니다.\n\n" +
