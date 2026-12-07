@@ -664,10 +664,15 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
 
     // RunManager에 저장된 플레이어 덱을 실제 덱으로 불러오는 함수.
     // 작성자: 이재우
-    
     private void CreatePlayerDeck()
     {
         RunManager runManager = RunManager.Instance;
+
+        if (runManager == null)
+        {
+            Debug.LogError("RunManager가 없습니다. 시작 씬에서 새 런을 시작하세요.", this);
+            return;
+        }
 
         foreach (PlayerCard entry in runManager.PlayerDeck)
         {
@@ -687,5 +692,4 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
             }
         }
     }
-    
 }
