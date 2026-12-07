@@ -751,6 +751,8 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 0e6f445ca47d7df46bae8f5721bdb873, type: 3}
   - {fileID: 21300000, guid: b65c0f9418cbdbd419f495d46b521e78, type: 3}
   - {fileID: 21300000, guid: 7b0101b2e4d6da8409e6b0160ae65e1c, type: 3}
+  currPage: 1
+  maxPage: 6
   tutorialUI: {fileID: 2833088975758562272}
   tutorialImage: {fileID: 1551907400603798479}
   tutorialTitle: {fileID: 2352609042167531840}
@@ -758,8 +760,7 @@ MonoBehaviour:
   tutorialPage: {fileID: 7975441904302787437}
   prevButton: {fileID: 7131628119960558417}
   nextButtonText: {fileID: 4444137000443123385}
-  currPage: 1
-  maxPage: 6
+  anyEnergyIcon: {fileID: 11400000, guid: 00d5e456e68187048bdc119137bd5cbf, type: 2}
 --- !u!1 &3929672476205952978
 GameObject:
   m_ObjectHideFlags: 0
