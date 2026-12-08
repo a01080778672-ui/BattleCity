@@ -28,7 +28,7 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
     {
         if (RunManager.Instance == null)
         {
-            Debug.Log("RunManager가 없어 하드 코딩으로 플레이어 덱 생성.");
+            Debug.Log("RunManager가 없어 하드 코딩으로 플레이어 및 적의 덱 생성.");
 
             int j = 1;
             for (int i = 0; i < 4; i++)
@@ -94,70 +94,64 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
             }
 
 
+            // Enemy 덱 하드 코딩
+            j = 1;
+            for (int i = 0; i < 4; i++)
+            {
+                _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
+            }
+            j++;
+            for (int i = 0; i < 2; i++)
+            {
+                _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
+            }
+            j++;
+            for (int i = 0; i < 2; i++)
+            {
+                _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
+            }
+            j++;
+            for (int i = 0; i < 2; i++)
+            {
+                _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
+            }
+            j++;
+            for (int i = 0; i < 2; i++)
+            {
+                _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
+            }
+            j++;
+            for (int i = 0; i < 1; i++)
+            {
+                _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
+            }
+            j++;
+            for (int i = 0; i < 1; i++)
+            {
+                _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
+            }
+            j++;
 
+            for (int i = 0; i < 4; i++)
+            {
+                _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
+            }
+            j++;
+
+            for (int i = 0; i < 2; i++)
+            {
+                _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));//8
+            }
+            j++;
+            for (int i = 0; i < 12; i++)
+            {
+                _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));//9
+            }
             //Modifier bufferMod = new Modifier(Modifier.StatType.Power, 12, Modifier.ModifierTrigger.TurnStart, 1);
             // _data.player.AddBuff(bufferMod);
         }
-        else if(RunManager.Instance!=null)
-        {
-            {
-                int j = 1;
-                for (int i = 0; i < 4; i++)
-                {
-                    _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
-                }
-                j++;
-                for (int i = 0; i < 2; i++)
-                {
-                    _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
-                }
-                j++;
-                for (int i = 0; i < 2; i++)
-                {
-                    _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
-                }
-                j++;
-                for (int i = 0; i < 2; i++)
-                {
-                    _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
-                }
-                j++;
-                for (int i = 0; i < 2; i++)
-                {
-                    _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
-                }
-                j++;
-                for (int i = 0; i < 1; i++)
-                {
-                    _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
-                }
-                j++;
-                for (int i = 0; i < 1; i++)
-                {
-                    _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
-                }
-                j++;
 
-                for (int i = 0; i < 4; i++)
-                {
-                    _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));
-                }
-                j++;
-
-                for (int i = 0; i < 2; i++)
-                {
-                    _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));//8
-                }
-                j++;
-                for (int i = 0; i < 12; i++)
-                {
-                    _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));//9
-                }
-            }
-
-
-            CreatePlayerDeck();
-        }
+        CreateDeck();
     }
 
     private void OnEnable()
@@ -573,7 +567,7 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
 
     // RunManager에 저장된 플레이어 덱을 실제 덱으로 불러오는 함수.
     // 작성자: 이재우
-    private void CreatePlayerDeck()
+    private void CreateDeck()
     {
         RunManager runManager = RunManager.Instance;
 
@@ -598,6 +592,24 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
                 var card = new CardInstance(cardData, modifierSystem, IModifierOwner.UserType.player, _data.player);
 
                 _data.AddPlayerDeckCard(card);
+            }
+        }
+
+        foreach (EnemyCard entry in runManager.EnemyDeck)
+        {
+            CardDataSO cardData = cardDB.GetCardSO(entry.id);
+
+            if (cardData == null)
+            {
+                Debug.LogError($"CardDB에 ID {entry.id} 카드가 없습니다.", this);
+                continue;
+            }
+
+            for (int i = 0; i < entry.amount; i++)
+            {
+                var card = new CardInstance(cardData, modifierSystem, IModifierOwner.UserType.enemy, _data.enemy);
+
+                _data.AddEnemyDeckCard(card);
             }
         }
     }

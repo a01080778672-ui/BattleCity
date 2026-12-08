@@ -120,7 +120,6 @@ public class BigHoverUICard : MonoBehaviour
             {
                 CardDataSO.ColorType.red => m_RedcostIcon,
                 CardDataSO.ColorType.green => m_GreencostIcon,
-                CardDataSO.ColorType.gray => m_GraycostIcon,
                 CardDataSO.ColorType.blue => m_BluecostIcon,
                 CardDataSO.ColorType.white => m_WhitecostIcon,
                 CardDataSO.ColorType.black => m_BlackcostIcon,
