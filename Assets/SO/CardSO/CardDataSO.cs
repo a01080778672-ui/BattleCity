@@ -27,7 +27,6 @@ public class CardDataSO : ScriptableObject
     {
         red,
         green,
-        gray,
         blue,
         white,
         black,

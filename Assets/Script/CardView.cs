@@ -667,14 +667,6 @@ public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
                     }
                     break;
 
-                case CardDataSO.ColorType.gray:
-                    for (int j = 0; j < currCost.cost; j++)
-                    {
-                        GameObject newCostObj = Instantiate(m_GraycostIcon);
-                        newCostObj.transform.SetParent(cardCostParent.transform, false);
-                    }
-                    break;
-
                 case CardDataSO.ColorType.white:
                     for (int j = 0; j < currCost.cost; j++)
                     {

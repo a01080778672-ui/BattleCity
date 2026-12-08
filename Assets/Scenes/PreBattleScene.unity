@@ -744,7 +744,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f629efd12b921444fa16a982e37714d3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  NextEnemyNameText: {fileID: 34465928}
+  enemyNameText: {fileID: 34465928}
+  enemyAvatar: {fileID: 2050797505}
   gameSceneName: GameScene
 --- !u!1001 &1166731333
 PrefabInstance:
@@ -920,7 +921,7 @@ GameObject:
   - component: {fileID: 2050797506}
   - component: {fileID: 2050797505}
   m_Layer: 5
-  m_Name: NextBattle
+  m_Name: EnemyAvatar
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

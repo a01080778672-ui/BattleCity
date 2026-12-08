@@ -443,6 +443,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   fsmmanager: {fileID: 0}
+  isTurnButton: 0
 --- !u!114 &70446711
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1430,6 +1431,81 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!1 &320451400
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 320451401}
+  - component: {fileID: 320451403}
+  - component: {fileID: 320451402}
+  m_Layer: 5
+  m_Name: FieldDimOverlay
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &320451401
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 320451400}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 774171500}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0.19016, y: 0.0004425}
+  m_SizeDelta: {x: 1920.4, y: 1080.1}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &320451402
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 320451400}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_Material: {fileID: 0}
+  m_Color: {r: 0, g: 0, b: 0, a: 0.6666667}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &320451403
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 320451400}
+  m_CullTransparentMesh: 1
 --- !u!1 &326815076
 GameObject:
   m_ObjectHideFlags: 0
@@ -1549,9 +1625,6 @@ MonoBehaviour:
   - {fileID: 1493749189}
   PlayerAttackZone: {fileID: 609426551}
   EnemyAttackZone: {fileID: 609426551}
-  playerCombatProfile: {fileID: 1434867402}
-  enemyCombatProfile: {fileID: 2088503671}
-  combatPhaseLabel: {fileID: 2096474530}
   graveContent: {fileID: 1996839451}
   deckContent: {fileID: 1224422880}
   logText: {fileID: 1764376665}
@@ -1559,8 +1632,23 @@ MonoBehaviour:
   viwerCard: {fileID: 799954078485174688, guid: 8c3d1339f97a439409d126027ef86062, type: 3}
   fsmManager: {fileID: 384124004}
   attackCard: {fileID: 0}
+  handDragHoldTime: 0.5
+  doubleClickInterval: 0.5
+  handBoundaryViewportY: 0.23
   handPosition: {x: 0, y: 10}
+  playerHandLowerOffset: 8
   playerHandVerticalOffset: -70
+  handCardScale: 1.15
+  handMaxWidth: 760
+  handMinSpacing: 70
+  handFanAngle: 14
+  handFanCurvature: 24
+  handHoverRise: 24
+  defenseSelectionLiftPixels: 20
+  playerProfileLowerOffset: 8
+  playerCombatProfile: {fileID: 1434867402}
+  enemyCombatProfile: {fileID: 2088503671}
+  combatPhaseLabel: {fileID: 2096474530}
 --- !u!4 &348533734
 Transform:
   m_ObjectHideFlags: 0
@@ -2372,6 +2460,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   fsmmanager: {fileID: 0}
+  isTurnButton: 0
 --- !u!114 &612235033
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2661,6 +2750,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   fsmmanager: {fileID: 0}
+  isTurnButton: 0
 --- !u!114 &631357157
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3238,6 +3328,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   fsmmanager: {fileID: 0}
+  isTurnButton: 0
 --- !u!114 &685835733
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3424,6 +3515,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   fsmmanager: {fileID: 0}
+  isTurnButton: 0
 --- !u!114 &739113445
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3550,6 +3642,7 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 320451401}
   - {fileID: 1370470013}
   - {fileID: 431687294}
   - {fileID: 94844904}
@@ -3663,6 +3756,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a7a463fc7b60d0e49a9bb289abb9f4c1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  combatDamageIcon: {fileID: 21300000, guid: 3feb7f51715588d4fbd93fa092c093da, type: 3}
+  combatPowerIcon: {fileID: 21300000, guid: 037167b7029c30f428c17c948492588f, type: 3}
+  combatDefenseIcon: {fileID: 21300000, guid: 24bb58d5d78947a46bc9d87f1b8a5918, type: 3}
   canvas: {fileID: 1342504843}
   deckViewer: {fileID: 335672011}
   graveViewer: {fileID: 694142761}
@@ -3684,11 +3780,10 @@ MonoBehaviour:
   alarmFadeTime: 1
   alarmInitTime: 2
   HoverUICard: {fileID: 1234462782}
-  combatDamageIcon: {fileID: 21300000, guid: 3feb7f51715588d4fbd93fa092c093da, type: 3}
-  combatPowerIcon: {fileID: 21300000, guid: 037167b7029c30f428c17c948492588f, type: 3}
-  combatDefenseIcon: {fileID: 21300000, guid: 24bb58d5d78947a46bc9d87f1b8a5918, type: 3}
+  enemyAvatar: {fileID: 2088503672}
   tutorialUI: {fileID: 2833088975758562272, guid: ee0add505554ec749b6f6cb672704c0c, type: 3}
   tutorialUIParent: {fileID: 1342504844}
+  fieldDimOverlay: {fileID: 320451402}
 --- !u!1 &808039966
 GameObject:
   m_ObjectHideFlags: 0
@@ -4152,6 +4247,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   fsmmanager: {fileID: 0}
+  isTurnButton: 0
 --- !u!1 &852630598 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 799954078485174688, guid: 9ae8bd02aa4a9dc478d4e48f22a1bdaf, type: 3}
@@ -4743,6 +4839,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   fsmmanager: {fileID: 0}
+  isTurnButton: 0
 --- !u!114 &946551021
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4796,7 +4893,7 @@ MonoBehaviour:
           m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
           m_IntArgument: 0
           m_FloatArgument: 0
-          m_StringArgument: ""
+          m_StringArgument: 
           m_BoolArgument: 1
         m_CallState: 2
 --- !u!114 &946551022
@@ -4979,6 +5076,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   fsmmanager: {fileID: 0}
+  isTurnButton: 0
 --- !u!114 &1010117332
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5128,6 +5226,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   fsmmanager: {fileID: 0}
+  isTurnButton: 0
 --- !u!114 &1046522193
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5181,7 +5280,7 @@ MonoBehaviour:
           m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
           m_IntArgument: 0
           m_FloatArgument: 0
-          m_StringArgument: ""
+          m_StringArgument: 
           m_BoolArgument: 1
         m_CallState: 2
 --- !u!114 &1046522194
@@ -6787,6 +6886,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   fsmmanager: {fileID: 384124004}
+  isTurnButton: 0
 --- !u!114 &1282373354
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8044,6 +8144,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   fsmmanager: {fileID: 0}
+  isTurnButton: 0
 --- !u!1 &1425685710
 GameObject:
   m_ObjectHideFlags: 0
@@ -8532,6 +8633,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   fsmmanager: {fileID: 0}
+  isTurnButton: 0
 --- !u!114 &1553633209
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8679,6 +8781,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   fsmmanager: {fileID: 0}
+  isTurnButton: 0
 --- !u!114 &1581422564
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8972,6 +9075,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   fsmmanager: {fileID: 0}
+  isTurnButton: 0
 --- !u!114 &1640713399
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9206,6 +9310,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   fsmmanager: {fileID: 0}
+  isTurnButton: 0
 --- !u!114 &1660678186
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10524,6 +10629,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   fsmmanager: {fileID: 0}
+  isTurnButton: 0
 --- !u!114 &1895780026
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11456,6 +11562,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   fsmmanager: {fileID: 0}
+  isTurnButton: 0
 --- !u!114 &2023653498
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11677,7 +11784,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.34, g: 0.36, b: 0.40, a: 1}
+  m_Color: {r: 0.34, g: 0.36, b: 0.4, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -12189,7 +12296,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: ''
+  m_text: 
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 12392bbc8d2050c41b00a3be3492297d, type: 2}
   m_sharedMaterial: {fileID: -3838013754481659536, guid: 12392bbc8d2050c41b00a3be3492297d, type: 2}

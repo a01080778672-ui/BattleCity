@@ -15,6 +15,18 @@ public struct PlayerCard
     }
 }
 
+public struct EnemyCard
+{
+    public int id;
+    public int amount;
+
+    public EnemyCard(int id, int amount)
+    {
+        this.id = id;
+        this.amount = amount;
+    }
+}
+
 public class RunManager : MonoBehaviour
 {
     public static RunManager Instance { get; private set; }
@@ -40,7 +52,14 @@ public class RunManager : MonoBehaviour
 
     private List<PlayerCard> playerStartDeck = new List<PlayerCard>();
     private List<PlayerCard> playerDeck = new List<PlayerCard>();
+    private List<EnemyCard> enemyDeck = new List<EnemyCard>();
+
+    private List<EnemyCard> enemyDeck_1 = new List<EnemyCard>();
+    private List<EnemyCard> enemyDeck_2 = new List<EnemyCard>();
     // private List<PlayerCard> playerInventory = new List<PlayerCard>();
+
+    [Header("Enemy List")]
+    [SerializeField] private EnemyData[] enemyDatas;
 
     [Header("Event Setting")]
     [SerializeField] private int eventRoopCount = 3;
@@ -70,11 +89,13 @@ public class RunManager : MonoBehaviour
     public int PlayerIncome => playerIncome;
     public bool IsPlayerSawTutorial => isPlayerSawTutorial;
     public string LastSceneName => lastSceneName;
+    public EnemyData[] EnemyDatas => enemyDatas;
     public int CompletedEvents => completedEvents;
     public float VolumeBGM => volumeBGM;
     public float VolumeSFX => volumeSFX;
 
     public IReadOnlyCollection<PlayerCard> PlayerDeck => playerDeck;
+    public IReadOnlyCollection<EnemyCard> EnemyDeck => enemyDeck;
     // public IReadOnlyCollection<PlayerCard> PlayerInventory => playerInventory;
 
     private void Awake()
@@ -92,6 +113,12 @@ public class RunManager : MonoBehaviour
     private void Start()
     {
         SetPlayerStartDeck();
+        SetEnemyDeck();
+
+        if (GetCurrentEnemy().enemyID == 1)
+            enemyDeck = enemyDeck_1;
+        else
+            enemyDeck = enemyDeck_2;
     }
 
 
@@ -108,6 +135,31 @@ public class RunManager : MonoBehaviour
         playerStartDeck.Add(new PlayerCard(id: 8, amount: 4));
         playerStartDeck.Add(new PlayerCard(id: 9, amount: 2));
         playerStartDeck.Add(new PlayerCard(id: 10, amount: 12));
+    }
+
+    private void SetEnemyDeck()
+    {
+        enemyDeck_1.Add(new EnemyCard(id: 1, amount: 4));
+        enemyDeck_1.Add(new EnemyCard(id: 2, amount: 2));
+        enemyDeck_1.Add(new EnemyCard(id: 3, amount: 2));
+        enemyDeck_1.Add(new EnemyCard(id: 4, amount: 2));
+        enemyDeck_1.Add(new EnemyCard(id: 5, amount: 2));
+        enemyDeck_1.Add(new EnemyCard(id: 6, amount: 1));
+        enemyDeck_1.Add(new EnemyCard(id: 7, amount: 1));
+        enemyDeck_1.Add(new EnemyCard(id: 8, amount: 4));
+        enemyDeck_1.Add(new EnemyCard(id: 9, amount: 2));
+        enemyDeck_1.Add(new EnemyCard(id: 10, amount: 12));
+
+        enemyDeck_2.Add(new EnemyCard(id: 1, amount: 4));
+        enemyDeck_2.Add(new EnemyCard(id: 2, amount: 2));
+        enemyDeck_2.Add(new EnemyCard(id: 3, amount: 2));
+        enemyDeck_2.Add(new EnemyCard(id: 4, amount: 2));
+        enemyDeck_2.Add(new EnemyCard(id: 5, amount: 2));
+        enemyDeck_2.Add(new EnemyCard(id: 6, amount: 1));
+        enemyDeck_2.Add(new EnemyCard(id: 7, amount: 1));
+        enemyDeck_2.Add(new EnemyCard(id: 8, amount: 4));
+        enemyDeck_2.Add(new EnemyCard(id: 9, amount: 2));
+        enemyDeck_2.Add(new EnemyCard(id: 10, amount: 12));
     }
 
     // 체력 변경
@@ -244,6 +296,11 @@ public class RunManager : MonoBehaviour
         completedEvents++;
         PlayerStatusChanged?.Invoke();
         return true;
+    }
+
+    public EnemyData GetCurrentEnemy()
+    {
+        return enemyDatas[week];
     }
 
     //public void AddCardAtInventory(CardInstance card)
