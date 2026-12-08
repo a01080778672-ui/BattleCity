@@ -95,7 +95,7 @@ public class RunManager : MonoBehaviour
     }
 
 
-    // ÇÃ·¹ÀÌ¾î ½ÃÀÛ µ¦ »ı¼º ÇÔ¼ö
+    // í”Œë ˆì´ì–´ ì‹œì‘ ë± ìƒì„± í•¨ìˆ˜
     private void SetPlayerStartDeck()
     {
         playerStartDeck.Add(new PlayerCard(id: 1, amount: 4));
@@ -110,13 +110,13 @@ public class RunManager : MonoBehaviour
         playerStartDeck.Add(new PlayerCard(id: 10, amount: 12));
     }
 
-    // Ã¼·Â º¯°æ
+    // ì²´ë ¥ ë³€ê²½
     public void ChangeHP(int amount)
     {
         currentHP = Mathf.Clamp(currentHP + amount, 0, maxHP);
     }
 
-    // °ñµå º¯°æ
+    // ê³¨ë“œ ë³€ê²½
     public void ChangeGold(int amount)
     {
         int newGold = Mathf.Max(0, playerGold + amount);
@@ -127,7 +127,7 @@ public class RunManager : MonoBehaviour
         PlayerStatusChanged?.Invoke();
     }
 
-    // LP º¯°æ
+    // LP ë³€ê²½
     public void ChangeLP(int amount)
     {
         int newLP = Mathf.Clamp(currentLP + amount, 0, maxLP);
@@ -138,7 +138,7 @@ public class RunManager : MonoBehaviour
         PlayerStatusChanged?.Invoke();
     }
 
-    // ÇÃ·¹ÀÌ¾î ¼öÀÍ º¯°æ
+    // í”Œë ˆì´ì–´ ìˆ˜ìµ ë³€ê²½
     public void ChangeIncome(int amount)
     {
         int newIncome = Mathf.Max(0, playerIncome + amount);
@@ -149,14 +149,14 @@ public class RunManager : MonoBehaviour
         PlayerStatusChanged?.Invoke();
     }
 
-    // ÇÃ·¹ÀÌ¾î ½Â¸® Ä«¿îÆ® Áõ°¡
+    // í”Œë ˆì´ì–´ ìŠ¹ë¦¬ ì¹´ìš´íŠ¸ ì¦ê°€
     public void PlayerIsWin()
     {
         playerWin++;
         PlayerStatusChanged?.Invoke();
     }
 
-    // ÁÖÂ÷ 1 Áõ°¡
+    // ì£¼ì°¨ 1 ì¦ê°€
     public void WeekPass()
     {
         week++;
@@ -164,7 +164,7 @@ public class RunManager : MonoBehaviour
         PlayerStatusChanged?.Invoke();
     }
 
-    // °ÔÀÓÀÌ ¸ğµç ÁÖÂ÷¸¦ ³Ñ°å´ÂÁö È®ÀÎ
+    // ê²Œì„ì´ ëª¨ë“  ì£¼ì°¨ë¥¼ ë„˜ê²¼ëŠ”ì§€ í™•ì¸
     public bool IsGameEnd()
     {
         if (week > maxWeek)
@@ -173,12 +173,12 @@ public class RunManager : MonoBehaviour
         return false;
     }
 
-    // µ¦¿¡ Ä«µå Ãß°¡
+    // ë±ì— ì¹´ë“œ ì¶”ê°€
     public void AddCardAtPlayerDeck(int cardId, int cardAmount)
     {
         int index = playerDeck.FindIndex(card => card.id == cardId);
 
-        if (index == -1) // ¸¸¾à cardID Ä«µå°¡ µ¦¿¡ Á¸ÀçÇÏÁö ¾Ê´Â´Ù¸é
+        if (index == -1) // ë§Œì•½ cardID ì¹´ë“œê°€ ë±ì— ì¡´ì¬í•˜ì§€ ì•ŠëŠ”ë‹¤ë©´
         {
             playerDeck.Add(new PlayerCard(id: cardId, amount: cardAmount));
             return;
@@ -189,17 +189,17 @@ public class RunManager : MonoBehaviour
         playerDeck[index] = existingCard;
     }
 
-    // µ¦¿¡¼­ Ä«µå ÇÑ Àå Á¦°Å
+    // ë±ì—ì„œ ì¹´ë“œ í•œ ì¥ ì œê±°
     public void RemoveCardAtPlayerDeck(int cardId)
     {
         int index = playerDeck.FindIndex(card => card.id == cardId);
 
-        if (index == -1) //id¿¡ ÇØ´çÇÏ´Â Ä«µå°¡ µ¦¿¡ ¾ø´Ù¸é
+        if (index == -1) //idì— í•´ë‹¹í•˜ëŠ” ì¹´ë“œê°€ ë±ì— ì—†ë‹¤ë©´
             return;
 
         PlayerCard existingCard = playerDeck[index];
 
-        if (existingCard.amount == 1) // ¸¸¾à 1ÀåÀÌ¶ó¸é »èÁ¦
+        if (existingCard.amount == 1) // ë§Œì•½ 1ì¥ì´ë¼ë©´ ì‚­ì œ
         {
             playerDeck.RemoveAt(index);
             return;
@@ -209,7 +209,7 @@ public class RunManager : MonoBehaviour
         playerDeck[index] = existingCard;
     }
 
-    // °ÔÀÓ »õ·Î ½ÃÀÛ ½Ã ·± Á¤º¸ ÃÊ±âÈ­
+    // ê²Œì„ ìƒˆë¡œ ì‹œì‘ ì‹œ ëŸ° ì •ë³´ ì´ˆê¸°í™”
     public void BeginRun()
     {
         currentHP = maxHP;
@@ -218,13 +218,13 @@ public class RunManager : MonoBehaviour
         week = 0;
         playerGold = 0;
         playerDeck = new List<PlayerCard>(playerStartDeck);
-        // playerInventory.Clear();    // ½ÃÀÛ ÀÎº¥Åä¸®´Â ¿©±â¿¡ ³ÖÀ¸¸é µÊ
+        // playerInventory.Clear();    // ì‹œì‘ ì¸ë²¤í† ë¦¬ëŠ” ì—¬ê¸°ì— ë„£ìœ¼ë©´ ë¨
         completedEvents = 0;
         SelectedEvent = null;
         PlayerStatusChanged?.Invoke();
     }
 
-    // ÀÌº¥Æ® ½ÇÇà
+    // ì´ë²¤íŠ¸ ì‹¤í–‰
     public bool TrySelectEvent(EventData eventData)
     {
         if (eventData == null || eventData.eventPrefab == null || SelectedEvent != null || !HasEventsRemaining)
@@ -234,7 +234,7 @@ public class RunManager : MonoBehaviour
         return true;
     }
 
-    // ÀÌº¥Æ® ¿Ï·á
+    // ì´ë²¤íŠ¸ ì™„ë£Œ
     public bool CompleteEvent()
     {
         if (SelectedEvent == null)
