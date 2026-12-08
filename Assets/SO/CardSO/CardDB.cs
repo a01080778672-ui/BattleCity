@@ -25,6 +25,8 @@ public class CardDB : ScriptableObject
             cardTable[cards[i].cardId] = cards[i]; //딕셔너리의 키값엔 카드 아이디가, 값 부분엔 카드 자체가 매칭된다.
         }
     }
+    public IEnumerable<CardDataSO> GetAllCards() => cardTable.Values;
+
     public CardDataSO GetCardSO(int id)
     {
         if (cardTable.TryGetValue(id, out var card))

@@ -10,7 +10,7 @@ public class EventTooltipUI : MonoBehaviour
     [SerializeField] private TextMeshProUGUI eventDescriptionText;
 
     [Header("Tooltip Settings")]
-    [SerializeField] private float maxWidth = 500f;
+    [SerializeField] private float maxWidth = 400f;
     [SerializeField] private float padding = 20f;
     [SerializeField] private float textSpacing = 10f;
 

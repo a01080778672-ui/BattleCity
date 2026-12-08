@@ -35,12 +35,22 @@ public partial class UISetter : MonoBehaviour//카드만 만지는 CardUISetter�
 
     [SerializeField]BigHoverUICard HoverUICard;
 
- 
+    [SerializeField] private GameObject tutorialUI;
+    [SerializeField] private Transform tutorialUIParent;
+
 
 
 
     private void OnEnable()
     {
+        RunManager runManager = RunManager.Instance;
+
+        if (runManager != null && tutorialUI != null && !runManager.IsPlayerSawTutorial)
+        {
+            Instantiate(tutorialUI, tutorialUIParent, false);
+            runManager.PlayerSawTutorial();
+        }
+
         Canvas.preWillRenderCanvases += FitBattleControlsToCanvas;
         EventBus.Subscribe<EventBus.AlarmText>(e_Alarm);
         EventBus.Subscribe<EventBus.FSMChanged>(e_FSMTextChange);

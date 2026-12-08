@@ -23,6 +23,7 @@ public class BigHoverUICard : MonoBehaviour
     [SerializeField] GameObject m_WhitecostIcon;     // 카드 코스트 아이콘
     [SerializeField] GameObject m_NoColorcostIcon;
     [SerializeField] Image illustration;
+    [SerializeField] private Transform previewCostParent;
 
     [SerializeField]CardDB cardDB;
     //호버시 보일 큰 카드
@@ -39,14 +40,15 @@ public class BigHoverUICard : MonoBehaviour
         currShowCard=card;
 
 
+
         CardDataSO cardso = cardDB.GetCardSO(card.cardInstance.GetCardId());
 
         if (card.cardInstance.isCardDataSOVaild() == true)
         {
-     
 
-           
-            card.DisplayCost(card.cardInstance.GetCardCost());
+
+
+            DisplayPreviewCost(card.cardInstance.GetCardCost());
                
           
             CardNameText.text = card.cardInstance.GetCardName();
@@ -90,6 +92,48 @@ public class BigHoverUICard : MonoBehaviour
         else
         {
             Debug.Log("카드데이터가 안왔다");
+        }
+    }
+
+    private void DisplayPreviewCost(CardDataSO.Cost[] costs)
+    {
+        if (previewCostParent == null)
+        {
+            GridLayoutGroup costLayout = BigHoverUiCard.GetComponentInChildren<GridLayoutGroup>(true);
+            if (costLayout == null) return;
+
+            previewCostParent = costLayout.transform;
+        }
+
+        for (int i = previewCostParent.childCount - 1; i >= 0; i--)
+        {
+            GameObject oldIcon = previewCostParent.GetChild(i).gameObject;
+            oldIcon.SetActive(false);
+            Destroy(oldIcon);
+        }
+
+        if (costs == null) return;
+
+        foreach (CardDataSO.Cost cost in costs)
+        {
+            GameObject iconPrefab = cost.color switch
+            {
+                CardDataSO.ColorType.red => m_RedcostIcon,
+                CardDataSO.ColorType.green => m_GreencostIcon,
+                CardDataSO.ColorType.gray => m_GraycostIcon,
+                CardDataSO.ColorType.blue => m_BluecostIcon,
+                CardDataSO.ColorType.white => m_WhitecostIcon,
+                CardDataSO.ColorType.black => m_BlackcostIcon,
+                CardDataSO.ColorType.colorless => m_NoColorcostIcon,
+                _ => null
+            };
+
+            if (iconPrefab == null) continue;
+
+            for (int i = 0; i < cost.cost; i++)
+            {
+                Instantiate(iconPrefab, previewCostParent, false);
+            }
         }
     }
 
