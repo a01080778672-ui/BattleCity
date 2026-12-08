@@ -22,7 +22,7 @@ using static EventBus;
  
  */
 
-public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler     //카드 하나하나마다 부착될 카드 컴포넌트이다.
+public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler     //카드 하나하나마다 부착될 카드 컴포넌트이다.
 {
 
 
@@ -66,6 +66,32 @@ public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     public CardInstance cardInstance { get; private set; }//카드 인스턴스 클래스를 has a 함
 
     public bool clickAble;
+    public bool IsPlayerHandCard { get; private set; }
+
+    private static CardView detailCard;
+    private Outline handSelectionOutline;
+    private CardUISetter defenseInput;
+    [Header("Pending Card Highlight")]
+    [SerializeField, Range(0f, 1f)] private float pendingShadeAlpha = 0.7f;
+    [SerializeField, Min(0f)] private float pendingBorderWidth = 6f;
+
+    private Outline defenseOutline;
+    private RectTransform pendingHighlight;
+    private Image pendingShade;
+    private readonly Image[] pendingBorders = new Image[4];
+    private Canvas raisedCanvas;
+    private GraphicRaycaster raisedRaycaster;
+
+    public RectTransform FaceFrame => (RectTransform)m_FrontSide.transform.GetChild(0);
+    private CanvasGroup defenseDragRaycasts;
+    private bool defenseDragPreviousRaycasts;
+    private bool hasFieldPose;
+    private Vector3 fieldTargetPosition;
+    private Vector2 fieldTargetSize;
+    private bool defenseLiftActive;
+    private Vector2 defenseVisualOrigin;
+    private float defenseLiftPixels;
+    private Camera defenseCamera;
 
 
     private bool CLEARMOD_DO_NOT_USE = false;
@@ -145,7 +171,7 @@ public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
         }
         set
         {
-            if (SELECTED_DO_NOT_USE == value || cardtype == CardType.viewerCard) return;
+            if (IsPlayerHandCard || SELECTED_DO_NOT_USE == value || cardtype == CardType.viewerCard) return;
             if (clickAble == false) return;
 
             SELECTED_DO_NOT_USE = value;
@@ -177,7 +203,7 @@ public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     {
         get
         {
-            return ISFRONT_DO_NOT_USE;
+            return cardtype == CardType.viewerCard || ISFRONT_DO_NOT_USE;
         }
         set
         {
@@ -210,6 +236,7 @@ public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 
     void reSizeCard(float speed)
     {
+        if (hasFieldPose) return;
         float finalSize = 1.0f;
         if (HoverMod) finalSize *= 1.3f;
         if (AttackMod) finalSize *= 1.65f;  // 배경 일러스트 수정으로 인해 공격 카드 사용 시 커지는 비율 수정 (2.0 -> 1.65)
@@ -230,11 +257,18 @@ public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 
     }
 
+    private void OnDestroy()
+    {
+        transform.DOKill();
+        if (m_Card != null) m_Card.transform.DOKill();
+    }
+
     private void OnDisable()
     {
         EventBus.Unsubscribe<EventBus.FSMChanged>(e_FSMchanged);
         EventBus.Unsubscribe<EventBus.CardBuffChanged>(e_BuffChanged);
         EventBus.Unsubscribe<EventBus.EntityBuffChanged>(e_BuffChanged);
+        HideHoverDetails();
     }
 
     void e_FSMchanged(EventBus.FSMChanged e)
@@ -243,7 +277,7 @@ public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     }
     void e_BuffChanged(EventBus.EntityBuffChanged e)
     {
-        if (e.entity == cardInstance.owner)
+        if (cardInstance != null && e.entity == cardInstance.owner)
         {
             Init(this.cardInstance);
         }
@@ -258,55 +292,274 @@ public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     }
 
 
-    public void OnPointerEnter(PointerEventData eventData)//마우스 올라왔을때
+
+    public void SetPlayerHandCard(bool inHand)
     {
-        if (clickAble == false) return;
-        EventBus.Publish<EventBus.CardMouseIn>(new CardMouseIn { card = this });
-
-        if (cardtype == CardType.handCard && selected == false)
+        if (IsPlayerHandCard == inHand) return;
+        HideHoverDetails();
+        IsPlayerHandCard = inHand;
+        SetHandSelected(false);
+        if (inHand)
         {
+            m_Card.transform.DOKill();
+            m_Card.transform.localPosition = Vector3.zero;
+            m_Card.transform.localRotation = Quaternion.identity;
+            HOVERMOD_DO_NOT_USE = false;
+            transform.DOKill();
+            transform.localScale = Vector3.one;
+        }
+    }
 
+    public void SetHandSelected(bool value)
+    {
+        SELECTED_DO_NOT_USE = value;
+        if (value && handSelectionOutline == null)
+        {
+            Graphic background = m_FrontSide.transform.GetChild(0).GetComponent<Graphic>();
+            if (background != null)
+            {
+                handSelectionOutline = background.gameObject.AddComponent<Outline>();
+                handSelectionOutline.effectColor = new Color(1f, 0.79f, 0.25f, 1f);
+                handSelectionOutline.effectDistance = new Vector2(3f, 3f);
+            }
+        }
 
+        if (handSelectionOutline != null)
+            handSelectionOutline.enabled = value;
+    }
+
+    public void ShowHoverDetails()
+    {
+        if (!isFront || cardInstance == null || detailCard == this) return;
+        if (detailCard != null) detailCard.HideHoverDetails();
+
+        detailCard = this;
+        EventBus.Publish(new CardMouseIn { card = this });
+    }
+
+    public void HideHoverDetails()
+    {
+        if (detailCard != this) return;
+
+        detailCard = null;
+        EventBus.Publish(new CardMouseOut { card = this });
+    }
+
+    public void OnPointerEnter(PointerEventData eventData)
+    {
+        if (!clickAble || IsPlayerHandCard) return;
+
+        ShowHoverDetails();
+        if (cardtype == CardType.handCard && !selected)
             HoverMod = true;
-
-
-        }
-
-
     }
 
-    public void OnPointerExit(PointerEventData eventData)//마우스 내려왔을때
+    public void OnPointerExit(PointerEventData eventData)
     {
-        if (clickAble == false) return;
-        EventBus.Publish<EventBus.CardMouseOut>(new CardMouseOut { card = this });
+        if (IsPlayerHandCard) return;
 
-
-        if (cardtype == CardType.handCard)
-        {
+        HideHoverDetails();
+        if (clickAble && cardtype == CardType.handCard)
             HoverMod = false;
-
-        }
     }
-    public void OnPointerDown(PointerEventData eventData)//그것을 누르는 순간
+
+    public void OnPointerDown(PointerEventData eventData)
     {
-        if (clickAble == false) return;
+        if (!clickAble || IsPlayerHandCard || cardtype != CardType.handCard) return;
 
-        if (cardtype == CardType.handCard)//만약 손카드라면
+        if (eventData.button == PointerEventData.InputButton.Left)
+            EventBus.Publish(new CardLeftClickedEvent { card = this });
+        else if (eventData.button == PointerEventData.InputButton.Right)
+            EventBus.Publish(new CardRightClickedEvent { card = this });
+    }
+
+    public void OnPointerClick(PointerEventData e)
+    {
+        if (e.button == PointerEventData.InputButton.Left)
+            defenseInput?.ClickDefenseCard(this, Time.unscaledTime);
+    }
+
+    public void BindDefenseInput(CardUISetter input) => defenseInput = input;
+
+    public void OnBeginDrag(PointerEventData e)
+    {
+        if (e.button == PointerEventData.InputButton.Left)
+            defenseInput?.BeginDefenseDrag(this, e);
+    }
+
+    public void OnDrag(PointerEventData e) => defenseInput?.MoveDefenseDrag(this, e);
+
+    public void OnEndDrag(PointerEventData e) => defenseInput?.EndDefenseDrag(this, e);
+
+    public void SetRaisedRenderOrder(bool raised)
+    {
+        if (raised && raisedCanvas == null)
         {
-            if (eventData.button == PointerEventData.InputButton.Left)//좌클릭
-            {
-                EventBus.Publish<CardLeftClickedEvent>(new CardLeftClickedEvent { card = this });
-            }
-            else if (eventData.button == PointerEventData.InputButton.Right)//우클릭
-            {
-                EventBus.Publish<CardRightClickedEvent>(new CardRightClickedEvent { card = this });
-            }
+            raisedCanvas = gameObject.AddComponent<Canvas>();
+            raisedRaycaster = gameObject.AddComponent<GraphicRaycaster>();
+        }
+        if (raisedCanvas == null) return;
+
+        Canvas root = raisedCanvas.rootCanvas;
+        raisedCanvas.overrideSorting = raised;
+        raisedCanvas.sortingLayerID = root.sortingLayerID;
+        raisedCanvas.sortingOrder = raised ? root.sortingOrder + 1 : root.sortingOrder;
+        raisedRaycaster.enabled = !raised;
+    }
+
+    public void SetDefenseDragRaycasts(bool dragging)
+    {
+        if (dragging)
+        {
+            defenseDragRaycasts = GetComponent<CanvasGroup>();
+            if (defenseDragRaycasts == null)
+                defenseDragRaycasts = gameObject.AddComponent<CanvasGroup>();
+            defenseDragPreviousRaycasts = defenseDragRaycasts.blocksRaycasts;
+            defenseDragRaycasts.blocksRaycasts = false;
+        }
+        else if (defenseDragRaycasts != null)
+        {
+            defenseDragRaycasts.blocksRaycasts = defenseDragPreviousRaycasts;
         }
     }
+
+    public void MoveOnField(Vector3 position, Vector2 size)
+    {
+        if (hasFieldPose && fieldTargetPosition == position && fieldTargetSize == size &&
+            (transform.position == position || DOTween.IsTweening(transform))) return;
+
+        hasFieldPose = true;
+        fieldTargetPosition = position;
+        fieldTargetSize = size;
+        transform.DOKill();
+        transform.DOMove(position, 0.22f);
+        transform.DOLocalRotate(Vector3.zero, 0.22f);
+
+        var frame = FaceFrame;
+        Vector2 frameSize = frame.rect.size;
+        for (Transform child = frame; child != transform; child = child.parent)
+            frameSize = Vector2.Scale(frameSize, new Vector2(Mathf.Abs(child.localScale.x), Mathf.Abs(child.localScale.y)));
+
+        transform.DOScale(new Vector3(size.x / frameSize.x, size.y / frameSize.y, 1), 0.22f);
+    }
+
+    public void SetDefensePresentation(bool focused, bool pending, float liftPixels, Camera camera)
+    {
+        SetDefenseOutline(focused || pending, pending);
+        SetPendingHighlight(pending);
+
+        var visual = (RectTransform)m_Card.transform;
+        if (!pending)
+        {
+            if (defenseLiftActive) visual.anchoredPosition = defenseVisualOrigin;
+            defenseLiftActive = false;
+            return;
+        }
+
+        if (!defenseLiftActive) defenseVisualOrigin = visual.anchoredPosition;
+        defenseLiftActive = true;
+        defenseLiftPixels = liftPixels;
+        defenseCamera = camera;
+        UpdateDefenseVisualOffset();
+    }
+
+    private void LateUpdate()
+    {
+        if (defenseLiftActive) UpdateDefenseVisualOffset();
+    }
+
+    private void UpdateDefenseVisualOffset()
+    {
+        var visual = (RectTransform)m_Card.transform;
+        Transform space = visual.parent;
+        Vector3 origin = visual.position + space.TransformVector(defenseVisualOrigin - visual.anchoredPosition);
+        Vector2 start = RectTransformUtility.WorldToScreenPoint(defenseCamera, origin);
+        Vector2 unitUp = RectTransformUtility.WorldToScreenPoint(defenseCamera, origin + space.TransformVector(Vector3.up));
+        float pixelsPerUnit = unitUp.y - start.y;
+        if (Mathf.Abs(pixelsPerUnit) > 0.001f)
+            visual.anchoredPosition = defenseVisualOrigin + Vector2.up * (defenseLiftPixels / pixelsPerUnit);
+    }
+
+    public void ReleaseFieldPose()
+    {
+        hasFieldPose = false;
+        BindDefenseInput(null);
+        SetDefensePresentation(false, false, 0f, null);
+        transform.DOKill();
+    }
+    private void SetPendingHighlight(bool active)
+    {
+        if (active && pendingHighlight == null)
+        {
+            var layer = new GameObject("PendingHighlight", typeof(RectTransform));
+            pendingHighlight = (RectTransform)layer.transform;
+            pendingHighlight.SetParent(m_FrontSide.transform, false);
+            RectTransform frame = FaceFrame;
+            pendingHighlight.anchorMin = frame.anchorMin;
+            pendingHighlight.anchorMax = frame.anchorMax;
+            pendingHighlight.pivot = frame.pivot;
+            pendingHighlight.anchoredPosition = frame.anchoredPosition;
+            pendingHighlight.sizeDelta = frame.sizeDelta;
+
+            pendingShade = CreateHighlightImage("Shade");
+            pendingBorders[0] = CreateHighlightImage("Bottom");
+            pendingBorders[1] = CreateHighlightImage("Top");
+            pendingBorders[2] = CreateHighlightImage("Left");
+            pendingBorders[3] = CreateHighlightImage("Right");
+        }
+
+        if (pendingHighlight == null) return;
+        pendingHighlight.gameObject.SetActive(active);
+        if (!active) return;
+
+        pendingHighlight.SetAsLastSibling();
+        pendingShade.color = new Color(0f, 0f, 0f, pendingShadeAlpha);
+        float width = pendingBorderWidth;
+        SetHighlightRect(pendingBorders[0], Vector2.zero, Vector2.right, new Vector2(-width, -width), new Vector2(width, 0f));
+        SetHighlightRect(pendingBorders[1], Vector2.up, Vector2.one, new Vector2(-width, 0f), new Vector2(width, width));
+        SetHighlightRect(pendingBorders[2], Vector2.zero, Vector2.up, new Vector2(-width, 0f), Vector2.zero);
+        SetHighlightRect(pendingBorders[3], Vector2.right, Vector2.one, Vector2.zero, new Vector2(width, 0f));
+    }
+
+    private Image CreateHighlightImage(string name)
+    {
+        var image = new GameObject(name, typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        image.transform.SetParent(pendingHighlight, false);
+        image.color = new Color32(255, 167, 46, 255);
+        image.raycastTarget = false;
+        SetHighlightRect(image, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        return image;
+    }
+
+    private static void SetHighlightRect(Image image, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
+    {
+        RectTransform rect = image.rectTransform;
+        rect.anchorMin = anchorMin;
+        rect.anchorMax = anchorMax;
+        rect.offsetMin = offsetMin;
+        rect.offsetMax = offsetMax;
+    }
+
+    private void SetDefenseOutline(bool active, bool pending)
+    {
+        if (active && defenseOutline == null)
+        {
+            var frame = m_FrontSide.transform.GetChild(0).gameObject;
+            defenseOutline = frame.AddComponent<Outline>();
+            defenseOutline.effectColor = new Color32(255, 167, 46, 255);
+            defenseOutline.useGraphicAlpha = false;
+        }
+
+        if (defenseOutline == null) return;
+        defenseOutline.effectDistance = Vector2.one * (pending ? pendingBorderWidth + 4f : 5f);
+        defenseOutline.enabled = active;
+    }
+
     public void Init(CardInstance cardInstance)//카드 초기화 함수
     {
         selected = false;//프로퍼티에 초기화
-        clickAble = true;
+        if (!IsPlayerHandCard || this.cardInstance != cardInstance)
+            clickAble = true;
 
 
 

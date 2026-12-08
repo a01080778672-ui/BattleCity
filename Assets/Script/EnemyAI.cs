@@ -13,6 +13,16 @@ public class EnemyAI : MonoBehaviour
 
     readonly DakgongAlgorithm dakgongAlgorithm = new DakgongAlgorithm();
 
+    public IReadOnlyList<CardInstance> SelectedDefenseCards { get; private set; } = System.Array.Empty<CardInstance>();
+
+    public int GetDefensePreview()
+    {
+        int score = 0;
+        foreach (CardInstance card in SelectedDefenseCards)
+            score += dakgongAlgorithm.GetBlockPower(card);
+        return score;
+    }
+
     Coroutine TryBlockCor;
     Coroutine MainPhaseCor;
     Coroutine InitPhaseCor;
@@ -89,6 +99,15 @@ public class EnemyAI : MonoBehaviour
             yield break;
         }
 
+        SelectedDefenseCards = blockCards;
+        yield return new WaitForSeconds(0.65f);
+        if (fsmManager.GetCurrState() is not EnemyTryBlockPhaseState || _data.currAttackCard != incomingAttackCard)
+        {
+            SelectedDefenseCards = System.Array.Empty<CardInstance>();
+            TryBlockCor = null;
+            yield break;
+        }
+
         foreach (CardInstance blockCard in blockCards)
         {
             GameLoopData.BattleLog bufferLog=new GameLoopData.BattleLog();
@@ -119,6 +138,7 @@ public class EnemyAI : MonoBehaviour
             to = CommonClass.ZoneType.PlayerGraveZone
         });
         EventBus.Publish(new EventBus.StartPlayerMainPhaseEvent { });
+        SelectedDefenseCards = System.Array.Empty<CardInstance>();
         TryBlockCor = null;
     }
 

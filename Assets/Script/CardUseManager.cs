@@ -3,8 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 
 using UnityEngine;
-using static UnityEditor.Progress;
-using static UnityEditor.Timeline.TimelinePlaybackControls;
 
 public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 당담하는 매니저이다.
 {
@@ -13,16 +11,18 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
     [SerializeField]GameLoopData _data;
     [SerializeField] int MaxPlayerCapacityBlockCardNumber = 4;
     [SerializeField] ModifierSystem modifierSystem;
-    List<CardInstance> currSelectedBlockCards;
+    private readonly List<CardInstance> currSelectedBlockCards = new List<CardInstance>();
+    private readonly HashSet<CardInstance> pendingSetCards = new HashSet<CardInstance>();
+    private bool resolvingDefense;
+
+    public bool CanUndoSets => fsmManager.GetCurrState() is PlayerMainPhaseState or PlayerSettingBlockPhaseState;
+    public int PendingSetCount => pendingSetCards.Count;
+    public IReadOnlyList<CardInstance> SelectedDefenseCards => currSelectedBlockCards;
+    public bool CanEditDefense => !resolvingDefense && _data != null && _data.currAttackCard != null &&
+                                  fsmManager.GetCurrState() is PlayerTryBlockPhaseState;
 
     [SerializeField] EnergyGenerator energyGenerator; //김종호 에너지 테스트용
 
-
-    CardInstance currSelectedCard;
-    private void Awake()
-    {
-        currSelectedBlockCards=new List<CardInstance>();
-    }
 
     private void Start()
     {
@@ -156,10 +156,6 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
             }
 
 
-            //foreach (CardInstance item in RunManager.Instance.PlayerDeck)
-            //{
-            //    _data.AddPlayerDeckCard(new CardInstance(cardDB.GetCardSO(item.GetCardId()), modifierSystem, IModifierOwner.UserType.player, _data.player));
-            //}
             CreatePlayerDeck();
         }
     }
@@ -167,16 +163,14 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
     private void OnEnable()
     {
        
-        EventBus.Subscribe<EventBus.CardLeftClickedEvent>(e_CardLeftClicked);
         EventBus.Subscribe<EventBus.CardRightClickedEvent>(e_CardRightClicked);
-        EventBus.Subscribe<EventBus.CheckSelectedCardLive>(e_CheckSelectCard);
         EventBus.Subscribe<EventBus.BlockButtonClicked>(e_TryPlayerUseBlockCard);
         EventBus.Subscribe<EventBus.PlayerAttackSuccess>(e_PlayerSuccessAttack);
         EventBus.Subscribe<EventBus.EnemyAttackSuccess>(e_EnemySuccessAttack);
 
-        EventBus.Subscribe<EventBus.BlockButtonClicked>(e_TryPlayerUseBlockCard); // 임시 추가 0609김종호
 
         EventBus.Subscribe<EventBus.FSMChanged>(e_FSMchanged);
+        EventBus.Subscribe<EventBus.RelocateCardUI>(OnCardRelocated);
 
    
     }
@@ -184,172 +178,143 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
     private void OnDisable()
     {
     
-        EventBus.Unsubscribe<EventBus.CardLeftClickedEvent>(e_CardLeftClicked);
         EventBus.Unsubscribe<EventBus.CardRightClickedEvent>(e_CardRightClicked);
-        EventBus.Unsubscribe<EventBus.CheckSelectedCardLive>(e_CheckSelectCard);
         EventBus.Unsubscribe<EventBus.BlockButtonClicked>(e_TryPlayerUseBlockCard);
         EventBus.Unsubscribe<EventBus.PlayerAttackSuccess>(e_PlayerSuccessAttack);
         EventBus.Unsubscribe<EventBus.EnemyAttackSuccess>(e_EnemySuccessAttack);
 
-        EventBus.Unsubscribe<EventBus.BlockButtonClicked>(e_TryPlayerUseBlockCard); // 임시 추가 0609김종호
 
         EventBus.Unsubscribe<EventBus.FSMChanged>(e_FSMchanged);
+        EventBus.Unsubscribe<EventBus.RelocateCardUI>(OnCardRelocated);
 
      
     }
 
-    private void Update() // 임시로 추가함 0609김종호
+    private void e_FSMchanged(EventBus.FSMChanged e)
     {
-        if (Input.GetKeyDown(KeyCode.Space)) { 
-            if(fsmManager.GetCurrState() is PlayerTryBlockPhaseState)
-            {
-                EventBus.Publish(new EventBus.AlarmText { alarmText = "방어 카드 사용 확정 버튼을 눌렀습니다." });
-                EventBus.Publish(new EventBus.BlockButtonClicked { });
-            }
-        }
-    }
-
-
-   
-
-    void e_FSMchanged(EventBus.FSMChanged e)
-    {
+        if (e.curr is EnemyMainPhaseState or StartSettingState) pendingSetCards.Clear();
         currSelectedBlockCards.Clear();
-        currSelectedCard = null;
+        resolvingDefense = false;
     }
 
-    void e_CheckSelectCard(EventBus.CheckSelectedCardLive e)//카드 버렸는데 그게 선택중이었던 카드면 없에야함
+    private void OnCardRelocated(EventBus.RelocateCardUI e)
     {
-        foreach (CardInstance item in _data.player.HandCards)
+        if (e.from != CommonClass.ZoneType.PlayerBlockZone) return;
+        pendingSetCards.Remove(e.card);
+        if (!resolvingDefense && currSelectedBlockCards.Remove(e.card))
+            EventBus.Publish(new EventBus.PlayerDefenseSelectionChanged());
+    }
+
+    public bool CanCancelSet(CardInstance card)
+    {
+        return CanUndoSets && pendingSetCards.Contains(card);
+    }
+
+    public bool TryCancelSet(CardInstance card)
+    {
+        if (!CanCancelSet(card)) return false;
+
+        EventBus.Publish(new EventBus.RequestRelocateCard { card = card, to = CommonClass.ZoneType.PlayerHandZone });
+        if (!IsInPlayerHand(card)) return false;
+
+        return true;
+    }
+
+    public void CancelPendingSets()
+    {
+        if (!CanUndoSets) return;
+
+        var cards = new List<CardInstance>(pendingSetCards);
+        foreach (CardInstance card in cards)
+            TryCancelSet(card);
+    }
+
+    public bool TrySelectDefense(CardInstance card)
+    {
+        if (!CanEditDefense || currSelectedBlockCards.Count >= MaxPlayerCapacityBlockCardNumber ||
+            currSelectedBlockCards.Contains(card)) return false;
+
+        foreach (CardInstance setCard in _data.player.BlockCards)
         {
-            if(item==currSelectedCard)
-            {
-                return;//손패에 선택한 카드가 있으면 그냥 패스
-            }
+            if (setCard != card) continue;
+            currSelectedBlockCards.Add(card);
+            EventBus.Publish(new EventBus.PlayerDefenseSelectionChanged());
+            return true;
         }
-        
-        currSelectedCard = null;//손패에 선택한 카드가 없으므로 null로 변경
+        return false;
     }
-    
-    void e_CardLeftClicked(EventBus.CardLeftClickedEvent e)
-    {
 
-        if(fsmManager.GetCurrState()is not PlayerMainPhaseState&& fsmManager.GetCurrState() is not PlayerTryBlockPhaseState && fsmManager.GetCurrState() is not PlayerSettingBlockPhaseState)
+    public bool IsDefenseSelected(CardInstance card) => currSelectedBlockCards.Contains(card);
+
+    public void CancelDefenseSelection()
+    {
+        if (!CanEditDefense || currSelectedBlockCards.Count == 0) return;
+        currSelectedBlockCards.Clear();
+        EventBus.Publish(new EventBus.PlayerDefenseSelectionChanged());
+    }
+
+    public bool TryCancelDefense(CardInstance card)
+    {
+        if (!CanEditDefense || !currSelectedBlockCards.Remove(card)) return false;
+        EventBus.Publish(new EventBus.PlayerDefenseSelectionChanged());
+        return true;
+    }
+    public void SelectEnergyForHandCard(CardInstance card)
+    {
+        if (energyGenerator == null || card == null || energyGenerator.IsSelectedEnergy(card)) return;
+
+        energyGenerator.ClearSelectedEnergy();
+        energyGenerator.AutoSelectEnergy(card);
+    }
+
+    // Both hand gestures enter the existing attack or block setup rules here.
+    public bool TryUsePlayerHandCard(CardInstance card)
+    {
+        if (card == null || _data == null || !IsInPlayerHand(card)) return false;
+
+        GameState phase = fsmManager.GetCurrState();
+        if (phase is not PlayerMainPhaseState && phase is not PlayerSettingBlockPhaseState)
         {
             EventBus.Publish(new EventBus.AlarmText { alarmText = "카드를 쓸수 있는 페이즈 아님" });
-            return;//플레이어가 카드를 만질 이유가 없는 상태이면 return하는게 맞을듯함.
+            return false;
         }
 
-
-        if (fsmManager.GetCurrState() is PlayerTryBlockPhaseState) // 임시 추가 0609김종호
+        if (phase is PlayerMainPhaseState && card.GetCardType() != CardDataSO.CardType.Block)
         {
-            foreach (var item1 in _data.player.BlockCards)//방어존에 있던 카드라면
-            {
-
-                if (item1 == e.card.cardInstance)
-                {
-                    if (!currSelectedBlockCards.Contains(item1))
-                    {
-                        currSelectedBlockCards.Add(item1);
-                        e.card.selected = true;
-                        EventBus.Publish(new EventBus.AlarmText { alarmText = "방어카드 선택함" });
-
-                    }
-                    else
-                    {
-                        currSelectedBlockCards.Remove(item1);
-                        e.card.selected = false;
-                        EventBus.Publish(new EventBus.AlarmText { alarmText = "방어카드 선택취소함" });
-                    }
-                }
-         
-            }
-
+            TryPlayerUseAttackCard(card);
+            return !IsInPlayerHand(card);
         }
-        else
+
+        if (_data.player.BlockCards.Count >= MaxPlayerCapacityBlockCardNumber) return false;
+
+        var log = new GameLoopData.BattleLog
         {
-            foreach (var item in _data.player.HandCards)//카드를 쓰게 될텐데 손패에 있던 카드라면
-            {
-                if (e.card.cardInstance != currSelectedCard)//눌린 카드가 선택 카드가 아니라면
-                {
-                
-                    currSelectedCard = e.card.cardInstance;// 선택됐던 카드가 아니면 이 카드를 선택하는것으로 마무리함
-                    // 신규 카드 에너지: 현재 선택중인 에너지가 없으면 자동으로 에너지선택
-                    if (!energyGenerator.IsSelectedEnergy(e.card.cardInstance))
-                    {
-                        energyGenerator.ClearSelectedEnergy();
-                        energyGenerator.AutoSelectEnergy(e.card.cardInstance);
-                    }
-                    return;
-                }
+            type = GameLoopData.LogType.SetBlock,
+            card = card,
+            cardId = card.GetCardId(),
+            actor = _data.player,
+            target = null
+        };
+        EventBus.Publish(new EventBus.RequestAddLog { newBattleLog = log });
+        EventBus.Publish(new EventBus.RequestRelocateCard { card = card, to = CommonClass.ZoneType.PlayerBlockZone });
+        if (IsInPlayerHand(card)) return false;
 
-
-                else if (item == currSelectedCard)
-                {
-                    if (item.GetCardType() != CardDataSO.CardType.Block)
-                    {
-                        if (fsmManager.GetCurrState() is PlayerMainPhaseState)
-                        {
-                          
-
-
-                          
-
-                              TryPlayerUseAttackCard(e.card.cardInstance);//카드를 쓰려고 하겠다 공격으로
-                        }
-
-                        if (fsmManager.GetCurrState() is PlayerSettingBlockPhaseState && _data.player.BlockCards.Count < MaxPlayerCapacityBlockCardNumber)//방어 세팅 페이즈에선 공격카드역시 방어존으로 갑니다
-                        {
-                            GameLoopData.BattleLog bufferBattleLog= new GameLoopData.BattleLog();
-                            bufferBattleLog.type = GameLoopData.LogType.SetBlock;
-                            bufferBattleLog.card = item;
-                            bufferBattleLog.cardId = item.GetCardId();
-                            bufferBattleLog.actor = _data.player;
-                            bufferBattleLog.target = null;
-                            //현재 턴수는 GameLoopData에서 이미 알고있어서 괜찮다.
-                            EventBus.Publish(new EventBus.RequestAddLog { newBattleLog= bufferBattleLog });//로그 추가하라고 이벤트 터트림.
-
-                            EventBus.Publish(new EventBus.RequestRelocateCard { card = item, to = CommonClass.ZoneType.PlayerBlockZone });//카드 스왑 매니저에 있는 카드 이동 시키기 이벤트 터트리기
-                        }
-
-
-                        return;
-                    }
-                    else if (_data.player.BlockCards.Count < MaxPlayerCapacityBlockCardNumber)
-                    {
-                        if (fsmManager.GetCurrState() is PlayerMainPhaseState || fsmManager.GetCurrState() is PlayerSettingBlockPhaseState)
-                        {
-                          
-
-                            GameLoopData.BattleLog bufferBattleLog = new GameLoopData.BattleLog();
-                            bufferBattleLog.type = GameLoopData.LogType.SetBlock;
-                            bufferBattleLog.card = item;
-                            bufferBattleLog.cardId = item.GetCardId();
-                            bufferBattleLog.actor = _data.player;
-                            bufferBattleLog.target = null;
-                            //현재 턴수는 GameLoopData에서 이미 알고있어서 괜찮다.
-                            EventBus.Publish(new EventBus.RequestAddLog { newBattleLog = bufferBattleLog });//로그 추가하라고 이벤트 터트림.
-                            EventBus.Publish(new EventBus.RequestRelocateCard { card = item, to = CommonClass.ZoneType.PlayerBlockZone });//카드 스왑 매니저에 있는 카드 이동 시키기 이벤트 터트리기
-                        }
-
-
-
-
-                        return;
-                    }
-                }
-            }
-
-
-        }
-
-
-          
-        
-      
+        pendingSetCards.Add(card);
+        return true;
     }
+
+    private bool IsInPlayerHand(CardInstance card)
+    {
+        foreach (var item in _data.player.HandCards)
+        {
+            if (item == card) return true;
+        }
+        return false;
+    }
+
     void e_CardRightClicked(EventBus.CardRightClickedEvent e)
     {
+        if (e.card == null) return;
        if(fsmManager.GetCurrState() is not PlayerMainPhaseState)
         {
             EventBus.Publish(new EventBus.AlarmText { alarmText = "피치할수 있는 페이즈아님" });
@@ -357,7 +322,7 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
         }
        foreach (var item in _data.player.HandCards)//피치는 손패에서만 가능하므로 이렇게 검사
        {
-            if (e.card.cardInstance == currSelectedCard && item == e.card.cardInstance)
+            if (e.card.IsPlayerHandCard && e.card.selected && item == e.card.cardInstance)
             {
                 _data.player.currEnergy += 1; // 구버전 일단 지우지 않고 놔둠
                 // 우클릭 = 카드 버리고 에너지 +1
@@ -393,139 +358,93 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
 
 
 
-    //방어 버튼이 눌리면 이 함수가 발동 되도록 하는것 역시 해야 함.
-    void e_TryPlayerUseBlockCard(EventBus.BlockButtonClicked e)//방어카드를 사용하는것을 판단하고 적중 처리도 있을수도 그 카드를 무덤으로, 
+    private void e_TryPlayerUseBlockCard(EventBus.BlockButtonClicked e)
     {
-        //방어 버튼이 눌리면 이벤트 버스로부터 실행될 함수이다. 이 함수가 실행되면 (연출?)이후 이너미 메인 페이즈로 넘어가게될 가능성 매우 높음!!!
-        //List<CardInstance> currSelectedBlockCards; 라는 아직은 아무것도 안하는 멤버 함수가 있는데 이걸 이용할수도 있고 아닐수도 있을것 같음. 
-        //List<CardInstance> currSelectedBlockCards; 를 만든 의도는 플레이어 방어 시도 페이즈가 시작되면 우선 싹다 비우고,
-        //플레이어가 방어존에서 카드를 선택하면 거기에 넣고 취소하면 그 카드만 빼는 식으로 플레이어가 선택한 방어 카드들을 넣습니다.
-        //그리고 그렇게 저장된 방어카드들을 쓰는 것을 확정 시키면 될듯함.
-        //혹시 모르니 이 함수가 끝났을때 List<CardInstance> currSelectedBlockCards 를 다시 지우기.
-        //사용한 카드는 이벤트 버스의 카드 이동을 써서 무덤으로 보내기
+        if (!CanEditDefense) return;
 
-       
-
-
-
-
-
-
-
-        if (_data == null || _data.currAttackCard == null) return;
-        if (fsmManager.GetCurrState() is not PlayerTryBlockPhaseState) return;
-
-        int blockScore = 0;//방어력 총합
-        int cost = 0;//코스트 총합
-
-
-
-        foreach (var cardInstance in currSelectedBlockCards) // 임시 추가 0609 김종호
+        int cost = GetDefenseCostPreview();
+        if (_data.player.currEnergy < cost)
         {
-            blockScore += cardInstance.GetBlockPower();//반복문 돌기.
-
-            if(cardInstance.GetCardType() is CardDataSO.CardType.Block)
-            cost += cardInstance.GetCardCost()[0].cost;//방어카드의 경우에만 코스트를 합산해 구한다.
+            EventBus.Publish(new EventBus.AlarmText { alarmText = "코스트가 부족하여 카드를 쓸수 없다!" });
+            return;
         }
 
+        int blockScore = GetBaseDefenseScore();
+        resolvingDefense = true;
+        _data.player.currEnergy -= cost;
 
-    
-
- 
-       if (_data.player.currEnergy < cost)
-       {
-           EventBus.Publish(new EventBus.AlarmText
-           {
-               alarmText = "코스트가 부족하여 카드를 쓸수 없다!"
-           });
-           return;
-       }
-
-        //여기 밑으로 가면 코스트는 충분함
-       _data.player.currEnergy -= cost;//감소처리
-
-       
-
-        
-
-
-        foreach (var cardInstance in currSelectedBlockCards)//현재 선택된 방어 카드들로 반복문을 돌립니다.
+        foreach (CardInstance card in currSelectedBlockCards)
         {
-            CardContext cardContext = new CardContext(cardInstance,  fsmManager.GetCurrState(),_data, _data.player,  _data.enemy);
+            blockScore += DefenseResolutionBonus(card);
+            if (card.GetCardType() is CardDataSO.CardType.Block)
+                UseCard(new CardContext(card, fsmManager.GetCurrState(), _data, _data.player, _data.enemy));
+        }
 
-            //반복문을 돌려 단일 카드 방어 요청을 여러번 터트립니다.
-
-            if (cardInstance.GetCardType() == CardDataSO.CardType.Block)
+        foreach (CardInstance card in currSelectedBlockCards)
+        {
+            EventBus.Publish(new EventBus.RequestAddLog
             {
-                blockScore += cardInstance.GetBlockPower();//그 카드의 방어력만큼 방어력 업
-            }
-            else
-            {
-                blockScore += 1;//방어 카드 아니면 무조껀 1만 증가
-            }
-           // EventBus.Publish(new EventBus.RequestRelocateCard { card = cardInstance, to = CommonClass.ZoneType.PlayerBlockZone });//카드 스왑 매니저에 있는 카드 이동 시키기 이벤트 터트리기
-
-            if(cardInstance.GetCardType() is CardDataSO.CardType.Block)
-            UseCard(cardContext);//방어카드 타입으로 온전히 방어라면 그 카드 효과도 터트려야함
+                newBattleLog = new GameLoopData.BattleLog
+                {
+                    type = GameLoopData.LogType.TryBlock, card = card, cardId = card.GetCardId(), actor = _data.player
+                }
+            });
+            EventBus.Publish(new EventBus.RequestRelocateCard { card = card, to = CommonClass.ZoneType.PlayerGraveZone });
         }
-
-
-      
-
-
-        foreach (var cardInstance in currSelectedBlockCards) // 임시추가 0609김종호
-        {
-            GameLoopData.BattleLog bufferBattleLog = new GameLoopData.BattleLog();
-            bufferBattleLog.type = GameLoopData.LogType.TryBlock;
-            bufferBattleLog.card = cardInstance;
-            bufferBattleLog.cardId = cardInstance.GetCardId();
-            bufferBattleLog.actor = _data.player;
-            bufferBattleLog.target = null;
-            //현재 턴수는 GameLoopData에서 이미 알고있어서 괜찮다.
-            EventBus.Publish(new EventBus.RequestAddLog { newBattleLog = bufferBattleLog });//로그 추가하라고 이벤트 터트림.
-
-
-            EventBus.Publish(new EventBus.RequestRelocateCard { card = cardInstance, to = CommonClass.ZoneType.PlayerGraveZone });//방어 선택 카드들을 싹 플레이어 무덤으로 
-        }
-        currSelectedBlockCards.Clear();//방어 선택 카드들을 다시 싹다 비웁니다
 
         if (_data.currAttackCard.GetPower() <= blockScore)
         {
-            //방어 성공
-            EventBus.Publish(new EventBus.AlarmText { alarmText = $"방어 성공" }); //임시 추가 0609김종호
-
-
-            GameLoopData.BattleLog bufferBattleLog = new GameLoopData.BattleLog();
-            bufferBattleLog.type = GameLoopData.LogType.AttackFail;
-            bufferBattleLog.card = _data.currAttackCard;
-            bufferBattleLog.cardId = _data.currAttackCard.GetCardId();
-            bufferBattleLog.actor = _data.enemy;
-            bufferBattleLog.target = _data.player;
-            //현재 턴수는 GameLoopData에서 이미 알고있어서 괜찮다.
-            EventBus.Publish(new EventBus.RequestAddLog { newBattleLog = bufferBattleLog });//로그 추가하라고 이벤트 터트림.
-
+            EventBus.Publish(new EventBus.AlarmText { alarmText = "방어 성공" });
+            EventBus.Publish(new EventBus.RequestAddLog
+            {
+                newBattleLog = new GameLoopData.BattleLog
+                {
+                    type = GameLoopData.LogType.AttackFail, card = _data.currAttackCard,
+                    cardId = _data.currAttackCard.GetCardId(), actor = _data.enemy, target = _data.player
+                }
+            });
         }
         else
         {
-            //방어 실패
-            EventBus.Publish(new EventBus.AlarmText { alarmText = $"방어 실패" }); // 임시 추가 0609김종호
-
-          
-
+            EventBus.Publish(new EventBus.AlarmText { alarmText = "방어 실패" });
             EventBus.Publish(new EventBus.EnemyAttackSuccess { player = _data.player, enemy = _data.enemy });
-
         }
 
-
-        EventBus.Publish(new EventBus.RequestRelocateCard { card = _data.currAttackCard, to = CommonClass.ZoneType.EnemyGraveZone });//공격 존의 카드도 적 무덤존으로.
-
-
-        Debug.Log(currSelectedBlockCards.Count);
-        Debug.Log($"방어존{_data.player.BlockCards.Count}");
-
-        EventBus.Publish(new EventBus.StartEnemyMainPhaseEvent{ }); // 방어 끝나면 다시 이너미 턴 상태로 갑니다.
+        EventBus.Publish(new EventBus.RequestRelocateCard { card = _data.currAttackCard, to = CommonClass.ZoneType.EnemyGraveZone });
+        EventBus.Publish(new EventBus.StartEnemyMainPhaseEvent());
     }
 
+    private static int DefenseResolutionBonus(CardInstance card)
+    {
+        return card.GetCardType() is CardDataSO.CardType.Block ? card.GetBlockPower() : 1;
+    }
+
+    public int GetDefenseCostPreview()
+    {
+        int cost = 0;
+        foreach (CardInstance card in currSelectedBlockCards)
+        {
+            if (card.GetCardType() is CardDataSO.CardType.Block && card.GetCardCost().Length > 0)
+                cost += card.GetCardCost()[0].cost;
+        }
+        return cost;
+    }
+
+    private int GetBaseDefenseScore()
+    {
+        int score = 0;
+        foreach (CardInstance card in currSelectedBlockCards)
+            score += card.GetBlockPower();
+        return score;
+    }
+
+    public int GetDefensePreview()
+    {
+        int score = GetBaseDefenseScore();
+        foreach (CardInstance card in currSelectedBlockCards)
+            score += DefenseResolutionBonus(card);
+        return score;
+    }
     void e_EnemySuccessAttack(EventBus.EnemyAttackSuccess e)
     {
         CardContext context = new CardContext(_data.currAttackCard, fsmManager.GetCurrState(), _data, _data.enemy, _data.player);  
@@ -589,7 +508,6 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
 
 
 
-        currSelectedCard = null;
     }
 
 
@@ -650,16 +568,7 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
     }
     public bool CheckBlockSuccess()
     {
-    if (_data == null || _data.currAttackCard == null) return false;
-    if (fsmManager.GetCurrState() is not PlayerTryBlockPhaseState) return false;
-    
-        int blockScore = 0;//방어력 총합
-
-        foreach (var cardInstance in currSelectedBlockCards)
-        {
-         blockScore += cardInstance.GetBlockPower();
-        }
-        return _data.currAttackCard.GetPower() <= blockScore;
+        return CanEditDefense && _data.currAttackCard.GetPower() <= GetDefensePreview();
     }
 
     // RunManager에 저장된 플레이어 덱을 실제 덱으로 불러오는 함수.

@@ -1,54 +1,134 @@
-using System.Collections;
-using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-public class Buttons : MonoBehaviour //≈◊Ω∫∆ÆøÎ Ω∫≈©∏≥∆Æ. 
+
+public class Buttons : MonoBehaviour
 {
-    [SerializeField]FSMManager fsmmanager;
+    [SerializeField] private FSMManager fsmmanager;
+    [SerializeField] private bool isTurnButton;
+
+    private CardUseManager cardUseManager;
+    private Button turnButton;
+    private TMP_Text turnLabel;
+    private Button cancelSetButton;
+
+    private void Start()
+    {
+        if (!isTurnButton) return;
+
+        cardUseManager = FindAnyObjectByType<CardUseManager>();
+        turnButton = GetComponent<Button>();
+        var font = FindAnyObjectByType<UISetter>()?.CombatFont;
+        turnLabel = CreateLabel(transform, "TurnLabel", font);
+
+        var cancel = new GameObject("CancelSetButton", typeof(RectTransform), typeof(Image), typeof(Button));
+        var rect = (RectTransform)cancel.transform;
+        var turnRect = (RectTransform)transform;
+        rect.SetParent(transform.parent, false);
+        rect.anchorMin = turnRect.anchorMin;
+        rect.anchorMax = turnRect.anchorMax;
+        rect.pivot = turnRect.pivot;
+        rect.sizeDelta = turnRect.sizeDelta;
+        rect.anchoredPosition = turnRect.anchoredPosition + new Vector2(0, turnRect.sizeDelta.y + 12);
+        var image = cancel.GetComponent<Image>();
+        image.color = new Color32(74, 77, 83, 255);
+        cancelSetButton = cancel.GetComponent<Button>();
+        cancelSetButton.targetGraphic = image;
+        cancelSetButton.onClick.AddListener(CancelSelection);
+        CreateLabel(rect, "CancelLabel", font).text = "Ï∑®ÏÜå";
+        RefreshTurnButton();
+    }
+
+    private static TMP_Text CreateLabel(Transform parent, string name, TMP_FontAsset font)
+    {
+        var label = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
+        var rect = (RectTransform)label.transform;
+        rect.SetParent(parent, false);
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
+        var text = label.GetComponent<TMP_Text>();
+        if (font != null) text.font = font;
+        text.fontSize = 35;
+        text.alignment = TextAlignmentOptions.Center;
+        text.raycastTarget = false;
+        return text;
+    }
+
+    private void CancelSelection()
+    {
+        if (cardUseManager.CanEditDefense)
+            cardUseManager.CancelDefenseSelection();
+        else
+            cardUseManager.CancelPendingSets();
+        RefreshTurnButton();
+    }
+
+    private void LateUpdate()
+    {
+        if (isTurnButton) RefreshTurnButton();
+    }
+
+    private void RefreshTurnButton()
+    {
+        GameState state = fsmmanager.GetCurrState();
+        string label = "ÏÉÅÎåÄ ÌÑ¥";
+        bool enabled = false;
+        bool showCancel = (cardUseManager.CanUndoSets && cardUseManager.PendingSetCount > 0) ||
+                          (cardUseManager.CanEditDefense && cardUseManager.SelectedDefenseCards.Count > 0);
+        if (cancelSetButton.gameObject.activeSelf != showCancel)
+            cancelSetButton.gameObject.SetActive(showCancel);
+        switch (state)
+        {
+            case PlayerMainPhaseState:
+                label = "ÎÇ¥ ÌÑ¥ Ï¢ÖÎ£å";
+                enabled = true;
+                break;
+            case EnemyTryBlockPhaseState:
+                label = "ÎÇ¥ ÌÑ¥ Ï¢ÖÎ£å";
+                break;
+            case PlayerSettingBlockPhaseState:
+                label = cardUseManager.PendingSetCount > 0 ? "ÏÑ∏Ìä∏ ÏôÑÎ£å" : "ÏÑ∏Ìä∏ ÏóÜÏùå";
+                enabled = true;
+                break;
+            case PlayerTryBlockPhaseState when cardUseManager.CanEditDefense:
+                label = cardUseManager.CheckCurrSelectedBlockCard() > 0 ? "Î∞©Ïñ¥ ÏôÑÎ£å" : "Î∞©Ïñ¥ ÏóÜÏùå";
+                enabled = true;
+                break;
+        }
+
+        if (turnLabel.text != label) turnLabel.text = label;
+        if (turnButton.interactable != enabled) turnButton.interactable = enabled;
+    }
+
     public void StartInitFSMButtonPutted()
     {
-        if(fsmmanager.GetCurrState()==null)
-        EventBus.Publish(new EventBus.StartInitPhaseEvent());
-
-        Destroy(this.gameObject);
-
+        if (fsmmanager.GetCurrState() == null)
+            EventBus.Publish(new EventBus.StartInitPhaseEvent());
+        Destroy(gameObject);
     }
 
-    
     public void GiveEnemyMainPhaseTurnButtonPutted()
     {
-        if (fsmmanager.GetCurrState() is  PlayerSettingBlockPhaseState)
+        switch (fsmmanager.GetCurrState())
         {
-            EventBus.Publish<EventBus.StartEnemyMainPhaseEvent>(new EventBus.StartEnemyMainPhaseEvent());
-            EventBus.Publish(new EventBus.AlarmText { alarmText = "¿˚ø°∞‘ ≈œ ¡÷±‚ ≈◊Ω∫∆Æ πˆ∆∞ ¥≠∏≤." });
+            case PlayerMainPhaseState:
+                EventBus.Publish(new EventBus.StartPlayerSettingBlockCardPhaseEvent());
+                break;
+            case PlayerSettingBlockPhaseState:
+                EventBus.Publish(new EventBus.StartEnemyMainPhaseEvent());
+                break;
+            case PlayerTryBlockPhaseState when cardUseManager != null && cardUseManager.CanEditDefense:
+                EventBus.Publish(new EventBus.BlockButtonClicked());
+                break;
         }
-        else if (fsmmanager.GetCurrState() is PlayerMainPhaseState)
-        {
-            EventBus.Publish<EventBus.StartPlayerSettingBlockCardPhaseEvent>(new EventBus.StartPlayerSettingBlockCardPhaseEvent());
-            EventBus.Publish(new EventBus.AlarmText { alarmText = "πÊæÓ ºº∆√ ∆‰¿Ã¡Ó Ω√¿€ πˆ∆∞ ¥≠∏≤" });
 
-        }
-        else
-        {
-            EventBus.Publish(new EventBus.AlarmText { alarmText = "«√∑π¿ÃæÓ¿« ∆‰¿Ã¡Óø°º≠∏∏ ≥—±Êºˆ ¿÷¥Ÿ. " });
-        }
+        if (isTurnButton && turnLabel != null) RefreshTurnButton();
     }
-  
+
     public void OpenDeckButtonPutted()
     {
-       
-        EventBus.Publish<EventBus.DeckOpenButtonClicked>(new EventBus.DeckOpenButtonClicked());
-       
+        EventBus.Publish(new EventBus.DeckOpenButtonClicked());
     }
-
-
-
-
-
-
-
-
-
-
-
 }

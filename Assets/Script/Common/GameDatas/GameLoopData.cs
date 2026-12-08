@@ -232,13 +232,8 @@ public class GameLoopData : MonoBehaviour
 
     public void SetReLocationCard(CardInstance card, CommonClass.ZoneType from, CommonClass.ZoneType to)//카드의 위치를 옮깁니다. UI관련 이동 이벤트도 함께 터트립니다.
     {
-        if (card == null) return;
-        if (RemoveFromZone(card, from) == false)
-        {
-            Debug.LogWarning("카드 삭제 실패");
-            Debug.LogWarning("카드 삭제 실패");
+        if (card == null || from == to || !RemoveFromZone(card, from)) return;
 
-        }
         AddToZone(card, to);
         EventBus.Publish(new EventBus.RelocateCardUI { card = card, from = from, to = to });
         EventBus.Publish(new EventBus.CheckSelectedCardLive());
@@ -301,8 +296,8 @@ public class GameLoopData : MonoBehaviour
         if (enemy.BlockCards.Contains(card)) return CommonClass.ZoneType.EnemyBlockZone;
         if (enemy.DeckCards.Contains(card)) return CommonClass.ZoneType.EnemyDeckZone;
         if (enemy.GraveCards.Contains(card)) return CommonClass.ZoneType.EnemyGraveZone;
-        if (currAttackCard == card) return CommonClass.ZoneType.PlayerAttackZone;
-        if (currAttackCard == card) return CommonClass.ZoneType.EnemyAttackZone;
+        if (currAttackCard == card)
+            return card.owner == enemy ? CommonClass.ZoneType.EnemyAttackZone : CommonClass.ZoneType.PlayerAttackZone;
         return CommonClass.ZoneType.None;
     }
 
