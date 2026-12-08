@@ -77,6 +77,7 @@ public static class EventBus
     public struct LogOpenButtonClicked { }//로그 보기 버튼이 눌렸어요
     public struct CheckSelectedCardLive { }//무슨 카드가 손패에서 나갔어요(현재 선택한 카드를 null처리 할까말까 결정하기 위해서 있음)
 
+    public struct PlayerDefenseSelectionChanged { }
     public struct BlockButtonClicked { }//방어하기 버튼이 눌렸어요(적의 공격을 막기위해 방어를 하는데 그거 말한거)
 
 

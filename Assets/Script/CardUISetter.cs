@@ -33,8 +33,6 @@ public partial class CardUISetter : MonoBehaviour//플레이어에게 카드 이동을 보여
     [SerializeField] private List<RectTransform> playerBlockCardZones;//플레이어가드존
 
 
-    [SerializeField] private RectTransform PlayerHandCardLeft;//플레이어 손패 최대 좌측 위치
-    [SerializeField] private RectTransform PlayerHandCardRight;//플레이어 손패 최대 우측 위치
 
     [SerializeField] private RectTransform PlayerAttackZone;//중앙에 있는 공격카드 위치
     [SerializeField] private RectTransform EnemyAttackZone;
@@ -61,16 +59,21 @@ public partial class CardUISetter : MonoBehaviour//플레이어에게 카드 이동을 보여
 
 
     [Header("Hand Input")]
-    [SerializeField, Min(0.01f)] private float handDragHoldTime = 0.3f;
+    [SerializeField, Min(0.01f)] private float handDragHoldTime = 0.5f;
+    [UnityEngine.Serialization.FormerlySerializedAs("defenseDoubleClickTime")]
+    [SerializeField, Min(0.01f)] private float doubleClickInterval = 0.5f;
     [SerializeField, Range(0f, 1f)] private float handBoundaryViewportY = 0.23f;
 
     [Header("Hand Layout")]
     [SerializeField] private Vector2 handPosition = new Vector2(0f, 112f);
-    [SerializeField, Min(1f)] private float handCardSpacing = 88f;
-    [SerializeField, Range(0f, 60f)] private float handFanAngle = 22f;
+    [SerializeField, Min(0f)] private float playerHandLowerOffset = 8f;
+    [SerializeField] private float playerHandVerticalOffset = -70f;
+    [SerializeField, Min(0.1f)] private float handCardScale = 1.15f;
+    [SerializeField, Min(1f)] private float handMaxWidth = 760f;
+    [SerializeField, Min(1f)] private float handMinSpacing = 70f;
+    [SerializeField, Range(0f, 60f)] private float handFanAngle = 14f;
     [SerializeField, Min(0f)] private float handFanCurvature = 24f;
     [SerializeField, Min(0f)] private float handHoverRise = 24f;
-    [SerializeField, Min(0f)] private float handSelectedRise = 36f;
 
     private CardUseManager cardUseManager;
     private RectTransform handSpace;
@@ -81,6 +84,10 @@ public partial class CardUISetter : MonoBehaviour//플레이어에게 카드 이동을 보여
     private CardView draggedHandCard;
     private float handPressStartedAt;
     private bool handPressActive;
+    private CardInstance lastHandClick;
+    private float lastHandClickTime;
+    private Vector2 lastHandClickPosition;
+    private bool handPressMatchesLastClick;
     private EventSystem handEventSystem;
     private PointerEventData handPointer;
     private readonly List<RaycastResult> handRaycasts = new List<RaycastResult>();
@@ -97,6 +104,9 @@ public partial class CardUISetter : MonoBehaviour//플레이어에게 카드 이동을 보여
         handSpace = hand.GetComponent<RectTransform>();
         handCanvas = hand.GetComponentInParent<Canvas>()?.rootCanvas;
         cardUseManager = FindAnyObjectByType<CardUseManager>();
+        if (playerCombatProfile != null) playerProfileHome = playerCombatProfile.anchoredPosition;
+        if (enemyCombatProfile != null) enemyProfileHome = enemyCombatProfile.anchoredPosition;
+        if (combatPhaseLabel != null) phaseLabelHome = combatPhaseLabel.anchoredPosition;
     
     }
     private void OnEnable()//이벤트를 구독한다
@@ -118,6 +128,7 @@ public partial class CardUISetter : MonoBehaviour//플레이어에게 카드 이동을 보여
         EventBus.Subscribe<EventBus.RelocateCardUI>(e_RelocateUICard);
 
         EventBus.Subscribe<EventBus.FSMChanged>(e_FSMchanged);
+        EventBus.Subscribe<EventBus.PlayerDefenseSelectionChanged>(OnDefenseSelectionChanged);
     }
 
 
@@ -143,8 +154,12 @@ public partial class CardUISetter : MonoBehaviour//플레이어에게 카드 이동을 보여
         EventBus.Unsubscribe<EventBus.RelocateCardUI>(e_RelocateUICard);
 
         EventBus.Unsubscribe<EventBus.FSMChanged>(e_FSMchanged);
+        EventBus.Unsubscribe<EventBus.PlayerDefenseSelectionChanged>(OnDefenseSelectionChanged);
         DOTween.Kill(enemyHandMotion);
         CancelHandInput();
+        CancelDefenseDrag();
+        ClearDefenseFocus();
+        ArrangeCombatProfiles(false);
     }
 
 
@@ -152,6 +167,7 @@ public partial class CardUISetter : MonoBehaviour//플레이어에게 카드 이동을 보여
     {
         CancelHandInput();
         CancelDefenseDrag();
+        ClearDefenseFocus();
         if (e.curr is EnemyMainPhaseState or StartSettingState) setHandOrder.Clear();
         fieldPhase = e.curr;
         fieldLayoutDirty = true;
@@ -433,6 +449,7 @@ public partial class CardUISetter : MonoBehaviour//플레이어에게 카드 이동을 보여
         if (canvasRect != handCanvasRect)
         {
             handCanvasRect = canvasRect;
+            fieldLayoutDirty = true;
             ArrangePlayerHand();
             ArrangeEnemyHand(animate: false);
         }
@@ -444,8 +461,12 @@ public partial class CardUISetter : MonoBehaviour//플레이어에게 카드 이동을 보여
             return;
         }
 
-        UpdateHandInput(Input.mousePosition, Time.unscaledTime, Input.GetMouseButtonDown(0),
-                        Input.GetMouseButton(0), Input.GetMouseButtonUp(0), Input.GetMouseButtonDown(1));
+        Vector2 pointer = Input.mousePosition;
+        bool pressed = Input.GetMouseButtonDown(0);
+        if (pressed && focusedDefenseCard != null) UpdateDefenseFocus(pointer);
+
+        UpdateHandInput(pointer, Time.unscaledTime, pressed, Input.GetMouseButton(0),
+                        Input.GetMouseButtonUp(0), Input.GetMouseButtonDown(1));
     }
 
     private void UpdateHandInput(Vector2 pointerPosition, float now, bool pressed, bool held, bool released, bool rightPressed)
@@ -464,12 +485,17 @@ public partial class CardUISetter : MonoBehaviour//플레이어에게 카드 이동을 보여
                 hitCard = null;
         }
 
+        if (pressed && !isDropSurface) ClearHandClickHistory();
         if (pressed && isDropSurface && CanUseHand())
         {
             CardView card = currSelectedCard != null ? currSelectedCard : hitCard;
             if (IsAvailableHandCard(card))
             {
                 pressedHandCard = card;
+                float clickSlop = EventSystem.current.pixelDragThreshold;
+                bool sameScreenClick = (pointerPosition - lastHandClickPosition).sqrMagnitude <= clickSlop * clickSlop;
+                handPressMatchesLastClick = currSelectedCard == card && card.cardInstance == lastHandClick &&
+                    (hitCard == null || hitCard == card || sameScreenClick);
                 handPressStartedAt = now;
                 handPressActive = true;
             }
@@ -486,12 +512,14 @@ public partial class CardUISetter : MonoBehaviour//플레이어에게 카드 이동을 보여
 
             if (heldTime > handDragHoldTime && draggedHandCard == null)
             {
+                ClearHandClickHistory();
                 draggedHandCard = pressedHandCard;
                 if (currSelectedCard != draggedHandCard)
                     cardUseManager?.SelectEnergyForHandCard(draggedHandCard.cardInstance);
 
                 currSelectedCard = draggedHandCard;
                 draggedHandCard.SetHandSelected(true);
+                draggedHandCard.SetRaisedRenderOrder(true);
                 SetHoveredHandCard(null);
                 ArrangePlayerHand();
             }
@@ -516,16 +544,24 @@ public partial class CardUISetter : MonoBehaviour//플레이어에게 카드 이동을 보여
             {
                 CardView droppedCard = draggedHandCard != null ? draggedHandCard : currSelectedCard;
                 CardView clickedCard = pressedHandCard;
+                bool doubleClick = handPressMatchesLastClick && draggedHandCard == null &&
+                    now - lastHandClickTime <= doubleClickInterval;
                 ResetHandPress();
 
                 if (droppedCard != null)
                 {
-                    ReleaseHandCard(droppedCard, pointerPosition);
+                    ClearHandClickHistory();
+                    if (!doubleClick || !TryUseDoubleClickedHandCard(droppedCard, pointerPosition))
+                        ReleaseHandCard(droppedCard, pointerPosition);
                 }
                 else if (IsAvailableHandCard(clickedCard))
                 {
                     currSelectedCard = clickedCard;
+                    lastHandClick = clickedCard.cardInstance;
+                    lastHandClickTime = now;
+                    lastHandClickPosition = pointerPosition;
                     clickedCard.SetHandSelected(true);
+                    clickedCard.SetRaisedRenderOrder(true);
                     cardUseManager?.SelectEnergyForHandCard(clickedCard.cardInstance);
                     ArrangePlayerHand();
                 }
@@ -567,12 +603,51 @@ public partial class CardUISetter : MonoBehaviour//플레이어에게 카드 이동을 보여
             int slot = GetPlayerSlotAt(pointerPosition, HandCamera);
             bool setInSlot = slot >= 0 && (fsmManager.GetCurrState() is PlayerSettingBlockPhaseState ||
                                            card.cardInstance.GetCardType() is CardDataSO.CardType.Block);
-            float boundary = viewport.yMin + viewport.height * handBoundaryViewportY;
+            float boundary = GetHandDropBoundary(viewport);
             if ((setInSlot || pointerPosition.y > boundary) && TryUseHandCard(card, setInSlot ? slot : -1))
                 return;
         }
 
         ClearHandSelection();
+    }
+
+    private bool TryUseDoubleClickedHandCard(CardView card, Vector2 pointerPosition)
+    {
+        if (!handCanvas.pixelRect.Contains(pointerPosition)) return false;
+
+        // An explicit slot drop keeps its normal validation and uses that slot.
+        int slot = GetPlayerSlotAt(pointerPosition, HandCamera);
+        GameState phase = fsmManager.GetCurrState();
+        if (slot >= 0 && (phase is PlayerSettingBlockPhaseState ||
+                          card.cardInstance.GetCardType() is CardDataSO.CardType.Block))
+            return false;
+
+        bool canQuickUse = phase is PlayerSettingBlockPhaseState ||
+                           phase is PlayerMainPhaseState && card.cardInstance.GetCardType() is CardDataSO.CardType.Attack;
+        if (!canQuickUse) return false;
+        if (!TryUseHandCard(card)) ClearHandSelection();
+        return true;
+    }
+
+    private void ClearHandClickHistory()
+    {
+        lastHandClick = null;
+        handPressMatchesLastClick = false;
+    }
+
+    private float GetHandDropBoundary(Rect viewport)
+    {
+        float limit = viewport.yMin + viewport.height * handBoundaryViewportY;
+        for (int i = 0; i < playerHandCards.Count; i++)
+        {
+            GetHandPose(playerHandCards, i, false, out Vector3 position, out float angle);
+            Vector2 half = playerHandCards[i].FaceFrame.rect.size * (handCardScale * 0.5f);
+            float radians = angle * Mathf.Deg2Rad;
+            float upperEdge = half.x * Mathf.Abs(Mathf.Sin(radians)) + half.y * Mathf.Cos(radians);
+            Vector3 edge = handSpace.TransformPoint(position + Vector3.up * upperEdge);
+            limit = Mathf.Max(limit, RectTransformUtility.WorldToScreenPoint(HandCamera, edge).y);
+        }
+        return limit;
     }
 
     private bool TryUseHandCard(CardView card, int slot = -1)
@@ -594,17 +669,20 @@ public partial class CardUISetter : MonoBehaviour//플레이어에게 카드 이동을 보여
     private void ResetHandPress()
     {
         handPressActive = false;
+        handPressMatchesLastClick = false;
         pressedHandCard = null;
         draggedHandCard = null;
     }
 
     private void ClearHandSelection()
     {
+        ClearHandClickHistory();
         CardView selectedCard = currSelectedCard;
         currSelectedCard = null;
         if (selectedCard == null) return;
 
         selectedCard.SetHandSelected(false);
+        selectedCard.SetRaisedRenderOrder(false);
         ArrangePlayerHand();
     }
 
@@ -618,12 +696,19 @@ public partial class CardUISetter : MonoBehaviour//플레이어에게 카드 이동을 보여
 
     private void OnApplicationFocus(bool focused)
     {
-        if (!focused && isActiveAndEnabled) CancelHandInput();
+        if (!focused && isActiveAndEnabled) CancelCardInput();
     }
 
     private void OnApplicationPause(bool paused)
     {
-        if (paused && isActiveAndEnabled) CancelHandInput();
+        if (paused && isActiveAndEnabled) CancelCardInput();
+    }
+
+    private void CancelCardInput()
+    {
+        CancelHandInput();
+        CancelDefenseDrag();
+        ClearDefenseFocus();
     }
 
     private Camera HandCamera => handCanvas.renderMode == RenderMode.ScreenSpaceOverlay
@@ -635,6 +720,19 @@ public partial class CardUISetter : MonoBehaviour//플레이어에게 카드 이동을 보여
         isDropSurface = false;
         if (!handCanvas.pixelRect.Contains(position) || draggedHandCard != null) return;
 
+        GameObject target = RaycastCardSurface(position);
+        CardView hit = target != null ? target.GetComponentInParent<CardView>() : null;
+        bool hitsControl = target != null &&
+            (target.GetComponentInParent<Selectable>() != null ||
+             ExecuteEvents.GetEventHandler<IPointerClickHandler>(target) != null ||
+             ExecuteEvents.GetEventHandler<IPointerDownHandler>(target) != null ||
+             ExecuteEvents.GetEventHandler<IDragHandler>(target) != null);
+        if (IsAvailableHandCard(hit)) hitCard = hit;
+        isDropSurface = hit != null || !hitsControl;
+    }
+
+    private GameObject RaycastCardSurface(Vector2 position)
+    {
         if (handEventSystem != EventSystem.current)
         {
             handEventSystem = EventSystem.current;
@@ -644,25 +742,13 @@ public partial class CardUISetter : MonoBehaviour//플레이어에게 카드 이동을 보여
         handPointer.Reset();
         handPointer.position = position;
         handEventSystem.RaycastAll(handPointer, handRaycasts);
-        GameObject target = null;
         foreach (RaycastResult raycast in handRaycasts)
         {
-            // Ignore the cursor-attached card to find the drop surface underneath it.
             if (currSelectedCard != null && raycast.gameObject.GetComponentInParent<CardView>() == currSelectedCard)
                 continue;
-            target = raycast.gameObject;
-            break;
+            return raycast.gameObject;
         }
-        CardView hit = target != null ? target.GetComponentInParent<CardView>() : null;
-        bool hitsControl = target != null &&
-            (target.GetComponentInParent<Selectable>() != null ||
-             ExecuteEvents.GetEventHandler<IPointerClickHandler>(target) != null ||
-             ExecuteEvents.GetEventHandler<IPointerDownHandler>(target) != null ||
-             ExecuteEvents.GetEventHandler<IDragHandler>(target) != null);
-
-        if (IsAvailableHandCard(hit))
-            hitCard = hit;
-        isDropSurface = hit != null || !hitsControl;
+        return null;
     }
 
     private bool IsOverHandBase(CardView card, Vector2 pointerPosition)
@@ -672,7 +758,7 @@ public partial class CardUISetter : MonoBehaviour//플레이어에게 카드 이동을 보여
 
         GetHandPose(playerHandCards, playerHandCards.IndexOf(card), false, out Vector3 position, out float angle);
         Vector3 cardPoint = Quaternion.Euler(0f, 0f, -angle) * ((Vector3)point - position);
-        return ((RectTransform)card.transform).rect.Contains((Vector2)cardPoint);
+        return card.FaceFrame.rect.Contains((Vector2)cardPoint / handCardScale);
     }
 
     private void SetHoveredHandCard(CardView card)
@@ -703,27 +789,36 @@ public partial class CardUISetter : MonoBehaviour//플레이어에게 카드 이동을 보여
     {
         RectTransform canvasSpace = (RectTransform)handCanvas.transform;
         Rect canvasRect = canvasSpace.rect;
-        float edgeY = isEnemy ? canvasRect.yMax : canvasRect.yMin;
         float inward = isEnemy ? -1f : 1f;
-        Vector3 edge = canvasSpace.TransformPoint(new Vector3(canvasRect.center.x, edgeY, 0f));
-        position = handSpace.InverseTransformPoint(edge) + new Vector3(handPosition.x, inward * handPosition.y, 0f);
-        angle = 0f;
-
         int gaps = cards.Count - 1;
-        if (gaps <= 0) return;
-
-        float markerWidth = Mathf.Abs(handSpace.InverseTransformPoint(PlayerHandCardRight.position).x -
-                                      handSpace.InverseTransformPoint(PlayerHandCardLeft.position).x);
-        float canvasWidth = Mathf.Abs(handSpace.InverseTransformVector(canvasSpace.TransformVector(Vector3.right * canvasRect.width)).x);
-        float cardWidth = ((RectTransform)cards[index].transform).rect.width;
-        float availableWidth = Mathf.Max(0f, Mathf.Min(markerWidth, canvasWidth - cardWidth));
-        float spacing = Mathf.Min(handCardSpacing, availableWidth / gaps);
         float offset = index - gaps * 0.5f;
-        // Keep small hands flatter while keeping the exposed edges of large hands readable.
         float fanOffset = offset / Mathf.Max(2f, gaps * 0.5f);
-        position.x += offset * spacing;
-        position.y -= inward * handFanCurvature * fanOffset * fanOffset;
-        angle = -inward * fanOffset * handFanAngle;
+
+        Vector2 frame = cards[index].FaceFrame.rect.size * handCardScale;
+        float width = Mathf.Min(handMaxWidth, canvasRect.width - Mathf.Abs(handPosition.x) * 2f);
+        float preferredSpacing = Mathf.Max(handMinSpacing, frame.x * 0.85f);
+        float fittingSpacing = gaps == 0 ? 0f : Mathf.Max(0f, (width - frame.x) / gaps);
+        float spacing = Mathf.Min(preferredSpacing, fittingSpacing);
+        float fanAmount = Mathf.InverseLerp(handMinSpacing * 0.5f, handMinSpacing, spacing);
+        angle = -inward * fanOffset * handFanAngle * fanAmount;
+
+        float angleRad = Mathf.Abs(angle) * Mathf.Deg2Rad;
+        float horizontalExtent = (frame.x * Mathf.Cos(angleRad) + frame.y * Mathf.Sin(angleRad)) * 0.5f;
+        float verticalExtent = (frame.x * Mathf.Sin(angleRad) + frame.y * Mathf.Cos(angleRad)) * 0.5f;
+        float x = canvasRect.center.x + handPosition.x + offset * spacing;
+        float minX = Mathf.Max(canvasRect.xMin, canvasRect.center.x + handPosition.x - width * 0.5f);
+        float maxX = Mathf.Min(canvasRect.xMax, canvasRect.center.x + handPosition.x + width * 0.5f);
+        if (maxX - minX >= 2f * horizontalExtent)
+            x = Mathf.Clamp(x, minX + horizontalExtent, maxX - horizontalExtent);
+        else
+            x = (minX + maxX) * 0.5f;
+        float edgeY = isEnemy ? canvasRect.yMax : canvasRect.yMin;
+        float lowerOffset = playerHandLowerOffset;
+        float inset = Mathf.Max(0f, handPosition.y - handFanCurvature * fanOffset * fanOffset - lowerOffset);
+        float y = edgeY + inward * (verticalExtent + inset);
+        y += inward * playerHandVerticalOffset;
+        Vector3 world = canvasSpace.TransformPoint(new Vector3(x, y, 0f));
+        position = handSpace.InverseTransformPoint(world);
     }
 
     private void ArrangePlayerHand()
@@ -735,13 +830,14 @@ public partial class CardUISetter : MonoBehaviour//플레이어에게 카드 이동을 보여
         {
             CardView card = playerHandCards[i];
             if (card == null) continue;
+            card.transform.localScale = new Vector3(handCardScale, handCardScale, 1f);
 
             if (card != draggedHandCard && card != currSelectedCard)
             {
                 GetHandPose(playerHandCards, i, false, out Vector3 position, out float angle);
-                if (card == currSelectedCard || card == hoveredHandCard)
+                if (card == hoveredHandCard)
                 {
-                    position.y += card == currSelectedCard ? handSelectedRise : handHoverRise;
+                    position.y += handHoverRise;
                     angle = 0f;
                 }
 
@@ -750,7 +846,7 @@ public partial class CardUISetter : MonoBehaviour//플레이어에게 카드 이동을 보여
             }
 
             if (card != currSelectedCard && card != hoveredHandCard && card != draggedHandCard)
-                handDrawOrder.Add(card.transform);
+                handDrawOrder.Insert(0, card.transform);
         }
 
         if (hoveredHandCard != null && hoveredHandCard != currSelectedCard && hoveredHandCard != draggedHandCard)
@@ -781,6 +877,7 @@ public partial class CardUISetter : MonoBehaviour//플레이어에게 카드 이동을 보여
         for (int i = 0; i < enemyHandCards.Count; i++)
         {
             CardView card = enemyHandCards[i];
+            card.transform.localScale = new Vector3(handCardScale, handCardScale, 1f);
             GetHandPose(enemyHandCards, i, true, out Vector3 position, out float angle);
             var rotation = new Vector3(0f, 0f, angle);
             if (animate)
@@ -802,12 +899,14 @@ public partial class CardUISetter : MonoBehaviour//플레이어에게 카드 이동을 보여
         bool interruptedPress = card == pressedHandCard || card == draggedHandCard;
         if (interruptedPress)
             ResetHandPress();
+        if (card.cardInstance == lastHandClick) ClearHandClickHistory();
         if (card == currSelectedCard)
             currSelectedCard = null;
         if (card == hoveredHandCard)
             hoveredHandCard = null;
 
         playerHandCards.Remove(card);
+        card.SetRaisedRenderOrder(false);
         card.SetPlayerHandCard(false);
         if (interruptedPress)
             ClearHandSelection();

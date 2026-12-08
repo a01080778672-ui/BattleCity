@@ -12,7 +12,7 @@ public partial class UISetter
     private Graphic[] defenseInfo;
     private bool playerAttacking;
     private TMP_Text attackDamageText;
-    private TMP_Text attackPowerText;
+    private TMP_Text attackDurabilityText;
     private TMP_Text defensePowerText;
     private GameLoopData combatData;
     private FSMManager combatFsm;
@@ -40,7 +40,7 @@ public partial class UISetter
 
         CreateCombatImage(panel, "PowerBackground", new Vector2(332, 90), new Vector2(0, 56), backdrop);
         CreateCombatIcon(panel, "PowerIcon", new Vector2(80, 80), new Vector2(-25, 56), combatPowerIcon);
-        attackPowerText = CreateCombatText(panel, "PowerText", new Vector2(116, 77), new Vector2(76, 56.5f), 64);
+        attackDurabilityText = CreateCombatText(panel, "PowerText", new Vector2(116, 77), new Vector2(76, 56.5f), 64);
         var versus = CreateCombatText(panel, "VSText", new Vector2(85, 77), new Vector2(-56.5f, -29.5f), 64);
         versus.alignment = TextAlignmentOptions.Center;
         versus.text = "VS";
@@ -55,16 +55,17 @@ public partial class UISetter
     private void LateUpdate()
     {
         if (combatInfoPanel == null) return;
+        GameState currentState = combatFsm.GetCurrState();
         CardInstance attack = combatData.currAttackCard;
         bool hasAttack = attack != null && attack.GetCardType() is CardDataSO.CardType.Attack;
         if (combatInfoPanel.activeSelf != hasAttack) combatInfoPanel.SetActive(hasAttack);
         if (!hasAttack) return;
 
         SetAttackerSide(attack.owner == combatData.player);
-        SetCombatNumber(attackPowerText, attack.GetPower());
+        // The defender compares against Power. Attack is the amount applied to HP on hit.
+        SetCombatNumber(attackDurabilityText, attack.GetPower());
         SetCombatNumber(attackDamageText, attack.GetAttack());
 
-        GameState currentState = combatFsm.GetCurrState();
         bool canShowDefense = currentState is PlayerTryBlockPhaseState or EnemyTryBlockPhaseState;
         foreach (Graphic graphic in defenseInfo)
             if (graphic.enabled != canShowDefense) graphic.enabled = canShowDefense;
