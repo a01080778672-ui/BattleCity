@@ -36,6 +36,8 @@ public class RunManager : MonoBehaviour
 
     [SerializeField] private bool isPlayerSawTutorial = false;
 
+    private string lastSceneName;
+
     private List<PlayerCard> playerStartDeck = new List<PlayerCard>();
     private List<PlayerCard> playerDeck = new List<PlayerCard>();
     // private List<PlayerCard> playerInventory = new List<PlayerCard>();
@@ -66,6 +68,7 @@ public class RunManager : MonoBehaviour
     public int PlayerGold => playerGold;
     public int PlayerIncome => playerIncome;
     public bool IsPlayerSawTutorial => isPlayerSawTutorial;
+    public string LastSceneName => lastSceneName;
     public float VolumeBGM => volumeBGM;
     public float VolumeSFX => volumeSFX;
 
@@ -255,6 +258,11 @@ public class RunManager : MonoBehaviour
     public void PlayerSawTutorial()
     {
         isPlayerSawTutorial = true;
+    }
+
+    public void SetLastSceneName(string name)
+    {
+        lastSceneName = name;
     }
 
     public void EndRun()
