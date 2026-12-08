@@ -96,7 +96,7 @@ public class AudioManager : MonoBehaviour
     private void ApplySFXVolume(float volume)
     {
         foreach (AudioSource player in sfxPlayers)
-            player.volume = volume * 0.9f;
+            player.volume = volume * 0.45f;
     }
 
     public void PlayBGM(bool isPlay)
