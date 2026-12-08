@@ -38,6 +38,8 @@ public partial class UISetter : MonoBehaviour//카드만 만지는 CardUISetter�
     [SerializeField] private GameObject tutorialUI;
     [SerializeField] private Transform tutorialUIParent;
 
+    [SerializeField] private Image fieldDimOverlay;
+
 
 
 
@@ -68,6 +70,18 @@ public partial class UISetter : MonoBehaviour//카드만 만지는 CardUISetter�
 
     }
 
+    private void UpdateFieldDim(EventBus.FSMChanged e)
+    {
+        if (fieldDimOverlay == null) return;
+
+        bool isDimmed =
+            e.curr is PlayerSettingBlockPhaseState ||
+            e.curr is PlayerTryBlockPhaseState ||
+            e.curr is EnemySettingBlockPhaseState ||
+            e.curr is EnemyTryBlockPhaseState;
+
+        fieldDimOverlay.color = new Color(0f, 0f, 0f, isDimmed ? 0.7f : 0f);
+    }
   
     void e_CardMouseIn(EventBus.CardMouseIn e)//어떤 카드에 마우스가 들어오면
     {
@@ -81,6 +95,7 @@ public partial class UISetter : MonoBehaviour//카드만 만지는 CardUISetter�
 
     void e_FSMTextChange(EventBus.FSMChanged e)
     {
+        UpdateFieldDim(e);
         if (FSMuiText == null) return;
         switch (e.curr)
         {
@@ -245,6 +260,6 @@ public partial class UISetter : MonoBehaviour//카드만 만지는 CardUISetter�
         logViewer.transform.localScale = Vector3.zero;
     }
 
-
+    
 
 }
