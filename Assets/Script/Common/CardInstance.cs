@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq.Expressions;
 using UnityEngine;
 using static CardDataSO;
 
@@ -46,8 +47,11 @@ public class CardInstance : IModifierOwner  //카드의 정보 카드의 오염 여부나 카�
         modifierSystem.CardRegister(this);
         this._type = ownerType;
         this._owner = owner;
-    }
 
+        EventBus.Publish<EventBus.NewCardAwaken>(new EventBus.NewCardAwaken { card = this });
+
+    }
+   
     public int instanceId;
     CardDataSO CardDataSO;
 
@@ -99,11 +103,28 @@ public class CardInstance : IModifierOwner  //카드의 정보 카드의 오염 여부나 카�
         return finalAttack;
     }
 
-    public int GetBlockPower()//주인의 버프+ 내 버프를 모두 포함해서 수치를 반환해야한다.
+    public int GetBlockPower()
     {
-        return CardDataSO.blockPower;
-    }
+        int finalBlockPower = CardDataSO.blockPower;
 
+        foreach (var item in owner.currBuff)
+        {
+            if (item.stat == Modifier.StatType.BlockPower)
+            {
+                finalBlockPower += item.value;
+            }
+        }
+
+        foreach (var item in this.currBuff)
+        {
+            if (item.stat == Modifier.StatType.BlockPower)
+            {
+                finalBlockPower += item.value;
+            }
+        }
+
+        return finalBlockPower;
+    }
     public string GetCardName()
     {
         return CardDataSO.cardName;
