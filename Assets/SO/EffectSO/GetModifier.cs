@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Collections.Generic;
-using UnityEditor.Experimental.GraphView;
 using UnityEngine;
 [CreateAssetMenu(menuName = "SO/Effects/GetModifier")]
 public class GetModifier : EffectSO//발동시 스탯(버프같은거)을 부여한다.
