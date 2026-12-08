@@ -8,8 +8,24 @@ public partial class CardUISetter
 {
     private static readonly Vector2 SlotCardSize = new Vector2(100, 140);
     private static readonly Vector2 AttackCardSize = new Vector2(210, 294);
-    private static readonly Vector2 DefenseCenter = new Vector2(0, -90);
+    private static readonly Vector2 DefenseRowOffset = new Vector2(0f, -134f);
+    private static readonly Vector2 StackedAttackOffset = new Vector2(0f, 114f);
+    private static readonly Vector2 DefenseDropOffset = new Vector2(0f, -118f);
     private const float DefenseSpacing = 116;
+
+    [Header("Defense Input")]
+    [SerializeField, Min(0f)] private float defenseSelectionLiftPixels = 20f;
+    [SerializeField, Min(0f)] private float playerProfileLowerOffset = 8f;
+
+    [SerializeField] private RectTransform playerCombatProfile;
+    [SerializeField] private RectTransform enemyCombatProfile;
+    [SerializeField] private RectTransform combatPhaseLabel;
+    private Vector2 phaseLabelHome;
+    private Vector2 playerProfileHome;
+    private Vector2 enemyProfileHome;
+
+    private CardView focusedDefenseCard;
+    private float defenseClickTime;
 
     private readonly List<CardView> visibleDefenseCards = new List<CardView>(4);
     private readonly Dictionary<CardView, int> setHandOrder = new Dictionary<CardView, int>();
@@ -44,6 +60,7 @@ public partial class CardUISetter
         CardView found = slots[slot];
         slots[slot] = null;
         if (defenseDragCard == found) CancelDefenseDrag();
+        if (focusedDefenseCard == found) ClearDefenseFocus();
         found.ReleaseFieldPose();
         fieldLayoutDirty = true;
         return found;
@@ -68,20 +85,18 @@ public partial class CardUISetter
         fieldLayoutDirty = false;
         lastEnemySelectionCount = enemyCount;
         visibleDefenseCards.Clear();
-        if (fieldPhase is PlayerTryBlockPhaseState)
-            CollectSelectedCards(playerBlockCards, cardUseManager.SelectedDefenseCards);
-        else if (enemyCount > 0)
+        if (enemyCount > 0)
             CollectSelectedCards(enemyBlockCards, fieldEnemy.SelectedDefenseCards);
 
-        ArrangeDefenseSlots(playerBlockCards, playerBlockCardZones);
-        ArrangeDefenseSlots(enemyBlockCards, enemyBlockCardZones);
+        ArrangeDefenseSlots(playerBlockCards, playerBlockCardZones, isPlayer: true);
+        ArrangeDefenseSlots(enemyBlockCards, enemyBlockCardZones, isPlayer: false);
 
         if (attackCard != null)
         {
-            Vector3 attackPosition = visibleDefenseCards.Count == 0
-                ? PlayerAttackZone.position
-                : FieldWorldPoint(new Vector2(0, 145));
-            attackCard.MoveOnField(attackPosition, AttackCardSize, false);
+            RectTransform attackAnchor = fieldPhase is PlayerTryBlockPhaseState ? EnemyAttackZone : PlayerAttackZone;
+            Vector2 offset = visibleDefenseCards.Count > 0 ? StackedAttackOffset : Vector2.zero;
+            attackCard.MoveOnField(attackAnchor.TransformPoint((Vector3)attackAnchor.rect.center + (Vector3)offset),
+                AttackCardSize);
             attackCard.transform.SetAsLastSibling();
         }
 
@@ -91,10 +106,13 @@ public partial class CardUISetter
             if (card == defenseDragCard) continue;
             float offset = (i - (visibleDefenseCards.Count - 1) / 2f) * DefenseSpacing;
             if (!card.isFront) card.isFront = true;
-            card.MoveOnField(FieldWorldPoint(DefenseCenter + new Vector2(offset, 0)), SlotCardSize, true);
+            Vector2 position = DefenseRowOffset + new Vector2(offset, 0f);
+            card.MoveOnField(PlayerAttackZone.TransformPoint((Vector3)PlayerAttackZone.rect.center + (Vector3)position),
+                SlotCardSize);
             card.transform.SetAsLastSibling();
         }
 
+        ArrangeCombatProfiles(visibleDefenseCards.Count > 0);
         if (defenseDragCard != null) defenseDragCard.transform.SetAsLastSibling();
     }
 
@@ -107,33 +125,87 @@ public partial class CardUISetter
         }
     }
 
-    private void ArrangeDefenseSlots(List<CardView> cards, List<RectTransform> zones)
+    private void ArrangeDefenseSlots(List<CardView> cards, List<RectTransform> zones, bool isPlayer)
     {
         for (int i = 0; i < cards.Count; i++)
         {
             CardView card = cards[i];
-            bool reserved = card != null && visibleDefenseCards.Contains(card);
+            bool reserved = !isPlayer && card != null && visibleDefenseCards.Contains(card);
             var box = zones[i].GetComponent<Image>();
-            if (box != null)
-                box.color = reserved ? new Color32(101, 103, 109, 255) : new Color32(66, 68, 73, 255);
+            if (box != null) box.color = reserved ? new Color(0.72f, 0.72f, 0.72f) : Color.white;
 
-            if (card != null && !reserved && card != defenseDragCard)
+            if (card == null || reserved) continue;
+
+            if (card != defenseDragCard)
             {
-                card.isFront = cards == playerBlockCards;
-                card.MoveOnField(zones[i].position, SlotCardSize, false);
+                card.isFront = isPlayer;
+                card.MoveOnField(zones[i].position, SlotCardSize);
+            }
+            if (isPlayer)
+            {
+                bool pending = fieldPhase is PlayerTryBlockPhaseState && cardUseManager.CanEditDefense &&
+                               cardUseManager.IsDefenseSelected(card.cardInstance);
+                card.SetDefensePresentation(card == focusedDefenseCard, pending, defenseSelectionLiftPixels, HandCamera);
             }
         }
     }
 
-    private Vector3 FieldWorldPoint(Vector2 canvasPosition)
+    private void ArrangeCombatProfiles(bool stacked)
     {
-        return handCanvas.transform.TransformPoint(canvasPosition);
+        // The centered attack and defense row share the play area with both profiles.
+        var offset = stacked ? new Vector2(424f, 0f) : Vector2.zero;
+        if (playerCombatProfile != null)
+            playerCombatProfile.anchoredPosition = playerProfileHome + offset - Vector2.up * playerProfileLowerOffset;
+        if (enemyCombatProfile != null) enemyCombatProfile.anchoredPosition = enemyProfileHome + offset + Vector2.up * playerProfileLowerOffset;
+        if (combatPhaseLabel != null) combatPhaseLabel.anchoredPosition = phaseLabelHome + offset;
     }
 
     private int GetPlayerSlotAt(Vector2 screenPoint, Camera camera)
     {
         return playerBlockCardZones.FindIndex(zone =>
             RectTransformUtility.RectangleContainsScreenPoint(zone, screenPoint, camera));
+    }
+
+    public void ClickDefenseCard(CardView card, float time)
+    {
+        if (!cardUseManager.CanEditDefense || !playerBlockCards.Contains(card) ||
+            cardUseManager.IsDefenseSelected(card.cardInstance))
+        {
+            ClearDefenseFocus();
+            return;
+        }
+
+        if (focusedDefenseCard != null && focusedDefenseCard.cardInstance == card.cardInstance &&
+            time - defenseClickTime <= doubleClickInterval)
+        {
+            ClearDefenseFocus();
+            cardUseManager.TrySelectDefense(card.cardInstance);
+            return;
+        }
+
+        focusedDefenseCard = card;
+        defenseClickTime = time;
+        fieldLayoutDirty = true;
+    }
+
+    private void UpdateDefenseFocus(Vector2 pointer)
+    {
+        GameObject target = RaycastCardSurface(pointer);
+        if (target == null || target.GetComponentInParent<CardView>() != focusedDefenseCard)
+            ClearDefenseFocus();
+    }
+
+    private void ClearDefenseFocus()
+    {
+        if (focusedDefenseCard == null) return;
+        focusedDefenseCard = null;
+        fieldLayoutDirty = true;
+    }
+
+    private void OnDefenseSelectionChanged(EventBus.PlayerDefenseSelectionChanged e)
+    {
+        ClearDefenseFocus();
+        fieldLayoutDirty = true;
     }
 
     public void BeginDefenseDrag(CardView card, PointerEventData e)
@@ -144,12 +216,14 @@ public partial class CardUISetter
         GameState phase = fsmManager.GetCurrState();
         if (!cardUseManager.CanCancelSet(card.cardInstance) && !cardUseManager.CanEditDefense) return;
 
+        ClearDefenseFocus();
         defenseDragPhase = phase;
         defenseDragCard = card;
         defenseDragSlot = slot;
         card.transform.DOKill();
         card.HideHoverDetails();
         card.SetDefenseDragRaycasts(true);
+        card.SetRaisedRenderOrder(true);
         card.transform.SetAsLastSibling();
         MoveDefenseDrag(card, e);
     }
@@ -173,18 +247,19 @@ public partial class CardUISetter
         if (cardUseManager.CanCancelSet(card.cardInstance))
         {
             Rect viewport = handCanvas.pixelRect;
-            if (targetSlot < 0 && e.position.y <= viewport.yMin + viewport.height * handBoundaryViewportY)
+            if (targetSlot < 0 && e.position.y <= GetHandDropBoundary(viewport))
                 cardUseManager.TryCancelSet(card.cardInstance);
         }
-        else if (visibleDefenseCards.Contains(card))
+        else if (cardUseManager.IsDefenseSelected(card.cardInstance))
         {
             if (targetSlot == originalSlot)
                 cardUseManager.TryCancelDefense(card.cardInstance);
         }
-        else if (RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)handCanvas.transform,
+        else if (RectTransformUtility.ScreenPointToLocalPointInRectangle(PlayerAttackZone,
                      e.position, e.pressEventCamera, out Vector2 point))
         {
-            var dropZone = new Rect(DefenseCenter - new Vector2(224, 78), new Vector2(448, 156));
+            Vector2 center = PlayerAttackZone.rect.center + DefenseDropOffset;
+            var dropZone = new Rect(center - new Vector2(224f, 78f), new Vector2(448f, 156f));
             if (dropZone.Contains(point)) cardUseManager.TrySelectDefense(card.cardInstance);
         }
     }
@@ -193,6 +268,7 @@ public partial class CardUISetter
     {
         if (defenseDragCard == null) return;
         defenseDragCard.SetDefenseDragRaycasts(false);
+        defenseDragCard.SetRaisedRenderOrder(false);
         defenseDragCard = null;
         defenseDragPhase = null;
         fieldLayoutDirty = true;

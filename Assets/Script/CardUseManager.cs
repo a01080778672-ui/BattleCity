@@ -200,7 +200,8 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
     {
         if (e.from != CommonClass.ZoneType.PlayerBlockZone) return;
         pendingSetCards.Remove(e.card);
-        if (!resolvingDefense) currSelectedBlockCards.Remove(e.card);
+        if (!resolvingDefense && currSelectedBlockCards.Remove(e.card))
+            EventBus.Publish(new EventBus.PlayerDefenseSelectionChanged());
     }
 
     public bool CanCancelSet(CardInstance card)
@@ -236,14 +237,26 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
         {
             if (setCard != card) continue;
             currSelectedBlockCards.Add(card);
+            EventBus.Publish(new EventBus.PlayerDefenseSelectionChanged());
             return true;
         }
         return false;
     }
 
+    public bool IsDefenseSelected(CardInstance card) => currSelectedBlockCards.Contains(card);
+
+    public void CancelDefenseSelection()
+    {
+        if (!CanEditDefense || currSelectedBlockCards.Count == 0) return;
+        currSelectedBlockCards.Clear();
+        EventBus.Publish(new EventBus.PlayerDefenseSelectionChanged());
+    }
+
     public bool TryCancelDefense(CardInstance card)
     {
-        return CanEditDefense && currSelectedBlockCards.Remove(card);
+        if (!CanEditDefense || !currSelectedBlockCards.Remove(card)) return false;
+        EventBus.Publish(new EventBus.PlayerDefenseSelectionChanged());
+        return true;
     }
     public void SelectEnergyForHandCard(CardInstance card)
     {
@@ -348,21 +361,14 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
     {
         if (!CanEditDefense) return;
 
-        int blockScore = 0;
-        int cost = 0;
-        foreach (CardInstance card in currSelectedBlockCards)
-        {
-            blockScore += card.GetBlockPower();
-            if (card.GetCardType() is CardDataSO.CardType.Block && card.GetCardCost().Length > 0)
-                cost += card.GetCardCost()[0].cost;
-        }
-
+        int cost = GetDefenseCostPreview();
         if (_data.player.currEnergy < cost)
         {
             EventBus.Publish(new EventBus.AlarmText { alarmText = "코스트가 부족하여 카드를 쓸수 없다!" });
             return;
         }
 
+        int blockScore = GetBaseDefenseScore();
         resolvingDefense = true;
         _data.player.currEnergy -= cost;
 
@@ -412,11 +418,30 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
         return card.GetCardType() is CardDataSO.CardType.Block ? card.GetBlockPower() : 1;
     }
 
-    public int GetDefensePreview()
+    public int GetDefenseCostPreview()
+    {
+        int cost = 0;
+        foreach (CardInstance card in currSelectedBlockCards)
+        {
+            if (card.GetCardType() is CardDataSO.CardType.Block && card.GetCardCost().Length > 0)
+                cost += card.GetCardCost()[0].cost;
+        }
+        return cost;
+    }
+
+    private int GetBaseDefenseScore()
     {
         int score = 0;
         foreach (CardInstance card in currSelectedBlockCards)
-            score += card.GetBlockPower() + DefenseResolutionBonus(card);
+            score += card.GetBlockPower();
+        return score;
+    }
+
+    public int GetDefensePreview()
+    {
+        int score = GetBaseDefenseScore();
+        foreach (CardInstance card in currSelectedBlockCards)
+            score += DefenseResolutionBonus(card);
         return score;
     }
     void e_EnemySuccessAttack(EventBus.EnemyAttackSuccess e)

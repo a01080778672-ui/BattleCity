@@ -34,7 +34,7 @@ public class Buttons : MonoBehaviour
         image.color = new Color32(74, 77, 83, 255);
         cancelSetButton = cancel.GetComponent<Button>();
         cancelSetButton.targetGraphic = image;
-        cancelSetButton.onClick.AddListener(CancelPendingSets);
+        cancelSetButton.onClick.AddListener(CancelSelection);
         CreateLabel(rect, "CancelLabel", font).text = "취소";
         RefreshTurnButton();
     }
@@ -56,9 +56,12 @@ public class Buttons : MonoBehaviour
         return text;
     }
 
-    private void CancelPendingSets()
+    private void CancelSelection()
     {
-        cardUseManager.CancelPendingSets();
+        if (cardUseManager.CanEditDefense)
+            cardUseManager.CancelDefenseSelection();
+        else
+            cardUseManager.CancelPendingSets();
         RefreshTurnButton();
     }
 
@@ -72,9 +75,10 @@ public class Buttons : MonoBehaviour
         GameState state = fsmmanager.GetCurrState();
         string label = "상대 턴";
         bool enabled = false;
-        bool showCancelSet = cardUseManager.CanUndoSets && cardUseManager.PendingSetCount > 0;
-        if (cancelSetButton.gameObject.activeSelf != showCancelSet)
-            cancelSetButton.gameObject.SetActive(showCancelSet);
+        bool showCancel = (cardUseManager.CanUndoSets && cardUseManager.PendingSetCount > 0) ||
+                          (cardUseManager.CanEditDefense && cardUseManager.SelectedDefenseCards.Count > 0);
+        if (cancelSetButton.gameObject.activeSelf != showCancel)
+            cancelSetButton.gameObject.SetActive(showCancel);
         switch (state)
         {
             case PlayerMainPhaseState:

@@ -22,7 +22,7 @@ using static EventBus;
  
  */
 
-public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IBeginDragHandler, IDragHandler, IEndDragHandler     //카드 하나하나마다 부착될 카드 컴포넌트이다.
+public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler     //카드 하나하나마다 부착될 카드 컴포넌트이다.
 {
 
 
@@ -71,10 +71,27 @@ public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     private static CardView detailCard;
     private Outline handSelectionOutline;
     private CardUISetter defenseInput;
+    [Header("Pending Card Highlight")]
+    [SerializeField, Range(0f, 1f)] private float pendingShadeAlpha = 0.7f;
+    [SerializeField, Min(0f)] private float pendingBorderWidth = 6f;
+
     private Outline defenseOutline;
+    private RectTransform pendingHighlight;
+    private Image pendingShade;
+    private readonly Image[] pendingBorders = new Image[4];
+    private Canvas raisedCanvas;
+    private GraphicRaycaster raisedRaycaster;
+
+    public RectTransform FaceFrame => (RectTransform)m_FrontSide.transform.GetChild(0);
     private CanvasGroup defenseDragRaycasts;
     private bool defenseDragPreviousRaycasts;
     private bool hasFieldPose;
+    private Vector3 fieldTargetPosition;
+    private Vector2 fieldTargetSize;
+    private bool defenseLiftActive;
+    private Vector2 defenseVisualOrigin;
+    private float defenseLiftPixels;
+    private Camera defenseCamera;
 
 
     private bool CLEARMOD_DO_NOT_USE = false;
@@ -356,6 +373,12 @@ public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
             EventBus.Publish(new CardRightClickedEvent { card = this });
     }
 
+    public void OnPointerClick(PointerEventData e)
+    {
+        if (e.button == PointerEventData.InputButton.Left)
+            defenseInput?.ClickDefenseCard(this, Time.unscaledTime);
+    }
+
     public void BindDefenseInput(CardUISetter input) => defenseInput = input;
 
     public void OnBeginDrag(PointerEventData e)
@@ -367,6 +390,22 @@ public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     public void OnDrag(PointerEventData e) => defenseInput?.MoveDefenseDrag(this, e);
 
     public void OnEndDrag(PointerEventData e) => defenseInput?.EndDefenseDrag(this, e);
+
+    public void SetRaisedRenderOrder(bool raised)
+    {
+        if (raised && raisedCanvas == null)
+        {
+            raisedCanvas = gameObject.AddComponent<Canvas>();
+            raisedRaycaster = gameObject.AddComponent<GraphicRaycaster>();
+        }
+        if (raisedCanvas == null) return;
+
+        Canvas root = raisedCanvas.rootCanvas;
+        raisedCanvas.overrideSorting = raised;
+        raisedCanvas.sortingLayerID = root.sortingLayerID;
+        raisedCanvas.sortingOrder = raised ? root.sortingOrder + 1 : root.sortingOrder;
+        raisedRaycaster.enabled = !raised;
+    }
 
     public void SetDefenseDragRaycasts(bool dragging)
     {
@@ -384,41 +423,136 @@ public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
         }
     }
 
-    public void MoveOnField(Vector3 position, Vector2 size, bool selectedForDefense)
+    public void MoveOnField(Vector3 position, Vector2 size)
     {
+        if (hasFieldPose && fieldTargetPosition == position && fieldTargetSize == size &&
+            (transform.position == position || DOTween.IsTweening(transform))) return;
+
         hasFieldPose = true;
+        fieldTargetPosition = position;
+        fieldTargetSize = size;
         transform.DOKill();
         transform.DOMove(position, 0.22f);
         transform.DOLocalRotate(Vector3.zero, 0.22f);
 
-        var frame = (RectTransform)m_FrontSide.transform.GetChild(0);
+        var frame = FaceFrame;
         Vector2 frameSize = frame.rect.size;
         for (Transform child = frame; child != transform; child = child.parent)
             frameSize = Vector2.Scale(frameSize, new Vector2(Mathf.Abs(child.localScale.x), Mathf.Abs(child.localScale.y)));
 
         transform.DOScale(new Vector3(size.x / frameSize.x, size.y / frameSize.y, 1), 0.22f);
-        SetDefenseOutline(selectedForDefense);
+    }
+
+    public void SetDefensePresentation(bool focused, bool pending, float liftPixels, Camera camera)
+    {
+        SetDefenseOutline(focused || pending, pending);
+        SetPendingHighlight(pending);
+
+        var visual = (RectTransform)m_Card.transform;
+        if (!pending)
+        {
+            if (defenseLiftActive) visual.anchoredPosition = defenseVisualOrigin;
+            defenseLiftActive = false;
+            return;
+        }
+
+        if (!defenseLiftActive) defenseVisualOrigin = visual.anchoredPosition;
+        defenseLiftActive = true;
+        defenseLiftPixels = liftPixels;
+        defenseCamera = camera;
+        UpdateDefenseVisualOffset();
+    }
+
+    private void LateUpdate()
+    {
+        if (defenseLiftActive) UpdateDefenseVisualOffset();
+    }
+
+    private void UpdateDefenseVisualOffset()
+    {
+        var visual = (RectTransform)m_Card.transform;
+        Transform space = visual.parent;
+        Vector3 origin = visual.position + space.TransformVector(defenseVisualOrigin - visual.anchoredPosition);
+        Vector2 start = RectTransformUtility.WorldToScreenPoint(defenseCamera, origin);
+        Vector2 unitUp = RectTransformUtility.WorldToScreenPoint(defenseCamera, origin + space.TransformVector(Vector3.up));
+        float pixelsPerUnit = unitUp.y - start.y;
+        if (Mathf.Abs(pixelsPerUnit) > 0.001f)
+            visual.anchoredPosition = defenseVisualOrigin + Vector2.up * (defenseLiftPixels / pixelsPerUnit);
     }
 
     public void ReleaseFieldPose()
     {
         hasFieldPose = false;
         BindDefenseInput(null);
-        SetDefenseOutline(false);
+        SetDefensePresentation(false, false, 0f, null);
         transform.DOKill();
     }
-    private void SetDefenseOutline(bool active)
+    private void SetPendingHighlight(bool active)
+    {
+        if (active && pendingHighlight == null)
+        {
+            var layer = new GameObject("PendingHighlight", typeof(RectTransform));
+            pendingHighlight = (RectTransform)layer.transform;
+            pendingHighlight.SetParent(m_FrontSide.transform, false);
+            RectTransform frame = FaceFrame;
+            pendingHighlight.anchorMin = frame.anchorMin;
+            pendingHighlight.anchorMax = frame.anchorMax;
+            pendingHighlight.pivot = frame.pivot;
+            pendingHighlight.anchoredPosition = frame.anchoredPosition;
+            pendingHighlight.sizeDelta = frame.sizeDelta;
+
+            pendingShade = CreateHighlightImage("Shade");
+            pendingBorders[0] = CreateHighlightImage("Bottom");
+            pendingBorders[1] = CreateHighlightImage("Top");
+            pendingBorders[2] = CreateHighlightImage("Left");
+            pendingBorders[3] = CreateHighlightImage("Right");
+        }
+
+        if (pendingHighlight == null) return;
+        pendingHighlight.gameObject.SetActive(active);
+        if (!active) return;
+
+        pendingHighlight.SetAsLastSibling();
+        pendingShade.color = new Color(0f, 0f, 0f, pendingShadeAlpha);
+        float width = pendingBorderWidth;
+        SetHighlightRect(pendingBorders[0], Vector2.zero, Vector2.right, new Vector2(-width, -width), new Vector2(width, 0f));
+        SetHighlightRect(pendingBorders[1], Vector2.up, Vector2.one, new Vector2(-width, 0f), new Vector2(width, width));
+        SetHighlightRect(pendingBorders[2], Vector2.zero, Vector2.up, new Vector2(-width, 0f), Vector2.zero);
+        SetHighlightRect(pendingBorders[3], Vector2.right, Vector2.one, Vector2.zero, new Vector2(width, 0f));
+    }
+
+    private Image CreateHighlightImage(string name)
+    {
+        var image = new GameObject(name, typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        image.transform.SetParent(pendingHighlight, false);
+        image.color = new Color32(255, 167, 46, 255);
+        image.raycastTarget = false;
+        SetHighlightRect(image, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        return image;
+    }
+
+    private static void SetHighlightRect(Image image, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
+    {
+        RectTransform rect = image.rectTransform;
+        rect.anchorMin = anchorMin;
+        rect.anchorMax = anchorMax;
+        rect.offsetMin = offsetMin;
+        rect.offsetMax = offsetMax;
+    }
+
+    private void SetDefenseOutline(bool active, bool pending)
     {
         if (active && defenseOutline == null)
         {
             var frame = m_FrontSide.transform.GetChild(0).gameObject;
             defenseOutline = frame.AddComponent<Outline>();
             defenseOutline.effectColor = new Color32(255, 167, 46, 255);
-            defenseOutline.effectDistance = new Vector2(5, 5);
             defenseOutline.useGraphicAlpha = false;
         }
 
-        if (defenseOutline != null) defenseOutline.enabled = active;
+        if (defenseOutline == null) return;
+        defenseOutline.effectDistance = Vector2.one * (pending ? pendingBorderWidth + 4f : 5f);
+        defenseOutline.enabled = active;
     }
 
     public void Init(CardInstance cardInstance)//카드 초기화 함수
