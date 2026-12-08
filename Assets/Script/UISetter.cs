@@ -35,6 +35,8 @@ public partial class UISetter : MonoBehaviour//카드만 만지는 CardUISetter�
 
     [SerializeField]BigHoverUICard HoverUICard;
 
+    [SerializeField] private Image enemyAvatar;
+
     [SerializeField] private GameObject tutorialUI;
     [SerializeField] private Transform tutorialUIParent;
 
@@ -52,6 +54,8 @@ public partial class UISetter : MonoBehaviour//카드만 만지는 CardUISetter�
             Instantiate(tutorialUI, tutorialUIParent, false);
             runManager.PlayerSawTutorial();
         }
+
+        enemyAvatar.sprite = runManager.GetCurrentEnemy().avatarImageInBattle;
 
         Canvas.preWillRenderCanvases += FitBattleControlsToCanvas;
         EventBus.Subscribe<EventBus.AlarmText>(e_Alarm);

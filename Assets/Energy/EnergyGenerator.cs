@@ -19,7 +19,6 @@ public class EnergyGenerator : MonoBehaviour
     {
         public int red;
         public int green;
-        public int gray;
         public int blue;
         public int white;
         public int black;
@@ -150,7 +149,7 @@ public class EnergyGenerator : MonoBehaviour
         switch (color)
         {
             case ColorType.red:     return currSelectedEnergy.red;
-            case ColorType.gray:   return currSelectedEnergy.green;
+            case ColorType.green:   return currSelectedEnergy.green;
             case ColorType.blue:    return currSelectedEnergy.blue;
             case ColorType.white:   return currSelectedEnergy.white;
             case ColorType.black:   return currSelectedEnergy.black;
