@@ -19,7 +19,6 @@ public class EnergyGenerator : MonoBehaviour
     {
         public int red;
         public int green;
-        public int gray;
         public int blue;
         public int white;
         public int black;
@@ -35,6 +34,10 @@ public class EnergyGenerator : MonoBehaviour
     public bool IsFull()
     {
         return playerCost.Count >= maxPlayerEnergy;
+    }
+    public bool IsFullEnemy()
+    {
+        return enemyCost.Count >= maxPlayerEnergy;
     }
     // 플레이어 에너지 추가
     public void AddPlayerEnergy(ColorType color)
@@ -113,6 +116,38 @@ public class EnergyGenerator : MonoBehaviour
         energyView.UpdateEnergyCount(playerCost.Count, maxPlayerEnergy);
     }
 
+
+    public void RemoveAllEnemyEnergy()
+    {
+        for (int i = energyView.transform
+            .Find("EnemyEnergyList/List").childCount - 1; i >= 0; i--)
+        {
+            energyView.RemoveEnergy(
+                energyView.transform
+                    .Find("EnemyEnergyList/List").GetChild(i).gameObject
+            );
+        }
+
+        enemyCost.Clear();
+    }
+
+    public void RemoveAllPlayerEnergy()
+    {
+        ClearSelectedEnergy();
+
+        for (int i = energyView.GetPlayerEnergyCount() - 1; i >= 0; i--)
+        {
+            energyView.RemoveEnergy(
+                energyView.GetPlayerEnergyObject(i)
+            );
+        }
+
+        playerCost.Clear();
+
+        energyView.UpdateEnergyCount(playerCost.Count, maxPlayerEnergy);
+    }
+
+
     // 선택된 에너지 개수 변경
     private void ChangeEnergyCount(ColorType color, int amount)
     {
@@ -143,14 +178,23 @@ public class EnergyGenerator : MonoBehaviour
                 break;
         }
     }
+    public int GetEnergyCount(IModifierOwner.UserType ownerType)
+    {
+        if (ownerType == IModifierOwner.UserType.player)
+            return playerCost.Count;
 
+        if (ownerType == IModifierOwner.UserType.enemy)
+            return enemyCost.Count;
+
+        return 0;
+    }
     // 특정 색상의 선택된 에너지 개수 반환
     private int GetSelectedColorCount(ColorType color)
     {
         switch (color)
         {
             case ColorType.red:     return currSelectedEnergy.red;
-            case ColorType.gray:   return currSelectedEnergy.green;
+            case ColorType.green:   return currSelectedEnergy.green;
             case ColorType.blue:    return currSelectedEnergy.blue;
             case ColorType.white:   return currSelectedEnergy.white;
             case ColorType.black:   return currSelectedEnergy.black;
@@ -162,6 +206,9 @@ public class EnergyGenerator : MonoBehaviour
     // 선택된 에너지가 카드 코스트를 충족하는지 확인
     public bool IsSelectedEnergy(CardInstance item)
     {
+        //return true;
+
+
         if (item == null || selectedEnergyObjects.Count == 0) return false;
 
         Cost[] costs = item.GetCardCost();

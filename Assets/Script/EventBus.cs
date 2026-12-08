@@ -91,6 +91,8 @@ public static class EventBus
 
     public struct LogUpdatedComplete { public GameLoopData.BattleLog newBattleLog; }//로그가 업데이트 됐어요(카드의 패시브 버프 갱신을 위해)
 
+    public struct NewCardAwaken { public CardInstance card; }//무슨 카드가 생성됐다.
+
     /////////////////////////////////////////////////////////// ///////////////////////////////////////////////////////////
 
 

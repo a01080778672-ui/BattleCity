@@ -30,7 +30,7 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
         {
             Debug.Log("RunManager가 없어 하드 코딩으로 플레이어 덱 생성.");
 
-            int j = 1;
+            int j = 8;
             for (int i = 0; i < 4; i++)
             {
                 _data.AddPlayerDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.player, _data.player));
@@ -87,12 +87,17 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
                 _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));//8
             }
             j++;
-            for (int i = 0; i < 12; i++)
+            for (int i = 0; i < 4; i++)
             {
                 _data.AddPlayerDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.player, _data.player));
                 _data.AddEnemyDeckCard(new CardInstance(cardDB.GetCardSO(j), modifierSystem, IModifierOwner.UserType.enemy, _data.enemy));//9
             }
 
+            for (int i = 0; i < 10; i++)
+            {
+                _data.AddPlayerDeckCard(new CardInstance(cardDB.GetCardSO(20), modifierSystem, IModifierOwner.UserType.player, _data.player));
+             
+            }
 
 
             //Modifier bufferMod = new Modifier(Modifier.StatType.Power, 12, Modifier.ModifierTrigger.TurnStart, 1);
@@ -155,7 +160,8 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
                 }
             }
 
-
+            if (!energyGenerator.IsFull()) energyGenerator.AddPlayerEnergy(CardDataSO.ColorType.red);
+            if (!energyGenerator.IsFull()) energyGenerator.AddPlayerEnergy(CardDataSO.ColorType.red);
             CreatePlayerDeck();
         }
     }
@@ -172,7 +178,7 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
         EventBus.Subscribe<EventBus.FSMChanged>(e_FSMchanged);
         EventBus.Subscribe<EventBus.RelocateCardUI>(OnCardRelocated);
 
-   
+        EventBus.Subscribe<EventBus.NewCardAwaken>(e_AwakenCard);
     }
 
     private void OnDisable()
@@ -187,14 +193,53 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
         EventBus.Unsubscribe<EventBus.FSMChanged>(e_FSMchanged);
         EventBus.Unsubscribe<EventBus.RelocateCardUI>(OnCardRelocated);
 
-     
+        EventBus.Unsubscribe<EventBus.NewCardAwaken>(e_AwakenCard);
     }
+    void e_AwakenCard(EventBus.NewCardAwaken e)
+    {
+        StartCoroutine(InitCardAwakeBuff(e));
+    }
+    IEnumerator InitCardAwakeBuff(EventBus.NewCardAwaken e)
+    {
+        yield return null;
+  
+        CardContext ctx = new CardContext(e.card, fsmManager.GetCurrState(), _data, e.card.owner, null, _data.battleLogs);
+
+        foreach (CardDataSO.EffectDefinition effect in cardDB.GetCardSO(e.card.GetCardId()).AwakeEffects)//태어날때 가지게 될 효과 부여하기 위해서 순회
+        {
+            bool isSuccess = true;
+            foreach (ConditionSO condition in effect.conditions)
+            {
+
+                if (condition.Evaluate(ctx) == false)
+                { isSuccess = false; break; }
+            }
+
+            if (isSuccess) effect.effects.Execute(ctx, effect.effectPower);
+        }
+    }
+
 
     private void e_FSMchanged(EventBus.FSMChanged e)
     {
-        if (e.curr is EnemyMainPhaseState or StartSettingState) pendingSetCards.Clear();
+        if (e.curr is EnemyMainPhaseState or StartSettingState)
+            pendingSetCards.Clear();
+
         currSelectedBlockCards.Clear();
         resolvingDefense = false;
+
+        // 적의 턴 종료 후 플레이어 턴 시작 시 에너지 회복
+        if (e.prev is EnemyMainPhaseState && e.curr is PlayerMainPhaseState)
+        {
+            if (!energyGenerator.IsFull()) energyGenerator.AddPlayerEnergy(CardDataSO.ColorType.red);
+            if (!energyGenerator.IsFull()) energyGenerator.AddPlayerEnergy(CardDataSO.ColorType.red);
+        }
+        // 플레이어의 턴 종료 후 적 턴 시작 시 에너지 회복
+        if (e.prev is PlayerSettingBlockPhaseState && e.curr is EnemyMainPhaseState)
+        {
+            if (!energyGenerator.IsFullEnemy()) energyGenerator.AddEnemyEnergy(CardDataSO.ColorType.green);
+            if (!energyGenerator.IsFullEnemy()) energyGenerator.AddEnemyEnergy(CardDataSO.ColorType.green);
+        }
     }
 
     private void OnCardRelocated(EventBus.RelocateCardUI e)
@@ -322,9 +367,23 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
         }
        foreach (var item in _data.player.HandCards)//피치는 손패에서만 가능하므로 이렇게 검사
        {
+            foreach(var buff in e.card.cardInstance.currBuff)
+            {
+                foreach (GetModifier.BuffEffects effect in buff.buffEffect)
+                {
+                    if (effect.buffeffect is CantPitchEffectSO)
+                    {
+                        EventBus.Publish(new EventBus.AlarmText { alarmText = "이 카드엔 피치불가 저주가 걸려 있습니다!" });
+
+                        return;
+                    }
+                }
+            }
+
+
             if (e.card.IsPlayerHandCard && e.card.selected && item == e.card.cardInstance)
             {
-                _data.player.currEnergy += 1; // 구버전 일단 지우지 않고 놔둠
+                //_data.player.currEnergy += 1; // 구버전 일단 지우지 않고 놔둠
                 // 우클릭 = 카드 버리고 에너지 +1
                 if(!energyGenerator.IsFull())
                     energyGenerator.AddPlayerEnergy(item.GetColorType());
@@ -369,7 +428,7 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
             return;
         }
 
-        int blockScore = GetBaseDefenseScore();
+        int blockScore =0;
         resolvingDefense = true;
         _data.player.currEnergy -= cost;
 
@@ -440,7 +499,7 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
 
     public int GetDefensePreview()
     {
-        int score = GetBaseDefenseScore();
+        int score = 0;
         foreach (CardInstance card in currSelectedBlockCards)
             score += DefenseResolutionBonus(card);
         return score;

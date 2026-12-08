@@ -153,7 +153,7 @@ public partial class CardUISetter
     private void ArrangeCombatProfiles(bool stacked)
     {
         // The centered attack and defense row share the play area with both profiles.
-        var offset = stacked ? new Vector2(424f, 0f) : Vector2.zero;
+        var offset = Vector2.zero;
         if (playerCombatProfile != null)
             playerCombatProfile.anchoredPosition = playerProfileHome + offset - Vector2.up * playerProfileLowerOffset;
         if (enemyCombatProfile != null) enemyCombatProfile.anchoredPosition = enemyProfileHome + offset + Vector2.up * playerProfileLowerOffset;

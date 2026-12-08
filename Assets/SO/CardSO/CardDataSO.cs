@@ -66,6 +66,9 @@ public class CardDataSO : ScriptableObject
     public Sprite illustration;//일러스트
     public ColorType colorType;
     public CardType type;//카드의 타입 설정. 이것을 기반해 이름이 정해진다.
+
+    public List<EffectDefinition> AwakeEffects;//그냥 만들어질때 이게 부여됨
+
     public List<EffectDefinition> hitEffects;//적중 성공할때마다 조건검사후 발동함
 
     public List<EffectDefinition> logUpdateEffect;//로그가 업데이트 될때마다 조건검사후 발동함
