@@ -53,6 +53,7 @@ public class RunManager : MonoBehaviour
 
     public event Action<float> BGMVolumeChanged;
     public event Action<float> SFXVolumeChanged;
+    public event Action PlayerStatusChanged;
 
     public EventData SelectedEvent { get; private set; }
     public bool HasEventsRemaining => completedEvents < eventRoopCount;
@@ -69,6 +70,7 @@ public class RunManager : MonoBehaviour
     public int PlayerIncome => playerIncome;
     public bool IsPlayerSawTutorial => isPlayerSawTutorial;
     public string LastSceneName => lastSceneName;
+    public int CompletedEvents => completedEvents;
     public float VolumeBGM => volumeBGM;
     public float VolumeSFX => volumeSFX;
 
@@ -117,25 +119,41 @@ public class RunManager : MonoBehaviour
     // 골드 변경
     public void ChangeGold(int amount)
     {
-        playerGold = Mathf.Max(0, playerGold + amount);
+        int newGold = Mathf.Max(0, playerGold + amount);
+        if (newGold == playerGold)
+            return;
+
+        playerGold = newGold;
+        PlayerStatusChanged?.Invoke();
     }
 
     // LP 변경
     public void ChangeLP(int amount)
     {
-        currentLP = Mathf.Clamp(currentLP + amount, 0, maxLP);
+        int newLP = Mathf.Clamp(currentLP + amount, 0, maxLP);
+        if (newLP == currentLP)
+            return;
+
+        currentLP = newLP;
+        PlayerStatusChanged?.Invoke();
     }
 
     // 플레이어 수익 변경
     public void ChangeIncome(int amount)
     {
-        playerIncome = Mathf.Max(0, playerIncome + amount);
+        int newIncome = Mathf.Max(0, playerIncome + amount);
+        if (newIncome == playerIncome)
+            return;
+
+        playerIncome = newIncome;
+        PlayerStatusChanged?.Invoke();
     }
 
     // 플레이어 승리 카운트 증가
     public void PlayerIsWin()
     {
         playerWin++;
+        PlayerStatusChanged?.Invoke();
     }
 
     // 주차 1 증가
@@ -143,6 +161,7 @@ public class RunManager : MonoBehaviour
     {
         week++;
         completedEvents = 0;
+        PlayerStatusChanged?.Invoke();
     }
 
     // 게임이 모든 주차를 넘겼는지 확인
@@ -202,6 +221,7 @@ public class RunManager : MonoBehaviour
         // playerInventory.Clear();    // 시작 인벤토리는 여기에 넣으면 됨
         completedEvents = 0;
         SelectedEvent = null;
+        PlayerStatusChanged?.Invoke();
     }
 
     // 이벤트 실행
@@ -222,6 +242,7 @@ public class RunManager : MonoBehaviour
 
         SelectedEvent = null;
         completedEvents++;
+        PlayerStatusChanged?.Invoke();
         return true;
     }
 
