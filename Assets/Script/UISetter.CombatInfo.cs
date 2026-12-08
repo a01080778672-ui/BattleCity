@@ -10,7 +10,6 @@ public partial class UISetter
 
     private GameObject combatInfoPanel;
     private Graphic[] defenseInfo;
-    private bool playerAttacking;
     private TMP_Text attackDamageText;
     private TMP_Text attackDurabilityText;
     private TMP_Text defensePowerText;
@@ -55,39 +54,39 @@ public partial class UISetter
     private void LateUpdate()
     {
         if (combatInfoPanel == null) return;
+
         GameState currentState = combatFsm.GetCurrState();
         CardInstance attack = combatData.currAttackCard;
-        bool hasAttack = attack != null && attack.GetCardType() is CardDataSO.CardType.Attack;
-        if (combatInfoPanel.activeSelf != hasAttack) combatInfoPanel.SetActive(hasAttack);
+
+        bool hasAttack = attack != null &&
+            attack.GetCardType() is CardDataSO.CardType.Attack;
+
+        if (combatInfoPanel.activeSelf != hasAttack)
+            combatInfoPanel.SetActive(hasAttack);
+
         if (!hasAttack) return;
 
-        SetAttackerSide(attack.owner == combatData.player);
-        // The defender compares against Power. Attack is the amount applied to HP on hit.
         SetCombatNumber(attackDurabilityText, attack.GetPower());
         SetCombatNumber(attackDamageText, attack.GetAttack());
 
-        bool canShowDefense = currentState is PlayerTryBlockPhaseState or EnemyTryBlockPhaseState;
+        bool canShowDefense =
+            currentState is PlayerTryBlockPhaseState or EnemyTryBlockPhaseState;
+
         foreach (Graphic graphic in defenseInfo)
-            if (graphic.enabled != canShowDefense) graphic.enabled = canShowDefense;
+            if (graphic.enabled != canShowDefense)
+                graphic.enabled = canShowDefense;
+
         if (canShowDefense)
         {
             int defense = attack.owner == combatData.enemy
                 ? combatCardUse.GetDefensePreview()
                 : combatEnemy.GetDefensePreview();
+
             SetCombatNumber(defensePowerText, defense);
         }
     }
 
-    private void SetAttackerSide(bool playerIsAttacking)
-    {
-        if (playerAttacking == playerIsAttacking) return;
-        playerAttacking = playerIsAttacking;
-        foreach (RectTransform element in combatInfoPanel.transform)
-        {
-            Vector2 position = element.anchoredPosition;
-            element.anchoredPosition = new Vector2(position.x, -position.y);
-        }
-    }
+
 
     private static void SetCombatNumber(TMP_Text field, int value)
     {
