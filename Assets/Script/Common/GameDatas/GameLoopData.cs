@@ -25,6 +25,7 @@ public class GameLoopData : MonoBehaviour
     [SerializeField] TextMeshProUGUI enemyEnergyText;
     [SerializeField] ModifierSystem modifierSystem;
 
+    public EnergyGenerator Energy { get; internal set; }
     public int currTurn;
     public EntityInstance player { get; private set; }
     public EntityInstance enemy { get; private set; }

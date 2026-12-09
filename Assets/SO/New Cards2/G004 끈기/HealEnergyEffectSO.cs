@@ -21,32 +21,11 @@ public class HealEnergyEffectSO : EffectSO
 
     public override void Execute(CardContext ctx, int effectPower)
     {
-        if (ctx == null || ctx.usedEntity == null)
-            return;
-
-        EnergyGenerator generator = FindObjectOfType<EnergyGenerator>();
-
-        if (generator == null) return;
-
-        bool isPlayer =
-            ctx.usedEntity == ctx.gameLoopData.player;
+        EnergyGenerator energy = ctx?.gameLoopData?.Energy;
+        if (ctx?.usedEntity == null || energy == null || recoveries == null) return;
 
         foreach (EnergyRecovery recovery in recoveries)
-        {
-            for (int i = 0; i < recovery.count; i++)
-            {
-                if (isPlayer)
-                {
-                    if (generator.IsFull()) return;
-
-                    generator.AddPlayerEnergy(recovery.color);
-                }
-                else
-                {
-                    generator.AddEnemyEnergy(recovery.color);
-                }
-            }
-        }
+            energy.AddEnergy(ctx.usedEntity.type, recovery.color, recovery.count);
     }
 
     public override string GetCardScript(

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 
 using System.Linq;
 using UnityEngine;
@@ -156,6 +157,9 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
             // _data.player.AddBuff(bufferMod);
         }
 
+        // 매 턴마다 플레이어 에너지 2 회
+        energyGenerator.AddEnergy(IModifierOwner.UserType.player, CardDataSO.ColorType.red, 2);
+      
         CreateDeck();
     }
 
@@ -232,8 +236,7 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
 
         if (e.curr is PlayerMainPhaseState && (e.prev is StartSettingState or EnemyMainPhaseState))
         {
-            if (!energyGenerator.IsFull()) energyGenerator.AddPlayerEnergy(CardDataSO.ColorType.red);
-            if (!energyGenerator.IsFull()) energyGenerator.AddPlayerEnergy(CardDataSO.ColorType.red);
+            energyGenerator.AddEnergy(IModifierOwner.UserType.player, CardDataSO.ColorType.red, 2);
         }
         // 플레이어의 턴 종료 후 적 턴 시작 시 에너지 회복
         if (e.prev is PlayerSettingBlockPhaseState && e.curr is EnemyMainPhaseState)
@@ -354,79 +357,71 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
 
     private bool IsInPlayerHand(CardInstance card)
     {
-        foreach (var item in _data.player.HandCards)
-        {
-            if (item == card) return true;
-        }
-        return false;
+        return _data.player.HandCards.Contains(card);
     }
 
     void e_CardRightClicked(EventBus.CardRightClickedEvent e)
     {
         if (e.card == null) return;
-       if(fsmManager.GetCurrState() is not PlayerMainPhaseState)
+        if (fsmManager.GetCurrState() is not PlayerMainPhaseState)
         {
             EventBus.Publish(new EventBus.AlarmText { alarmText = "피치할수 있는 페이즈아님" });
             return;
         }
-       foreach (var item in _data.player.HandCards)//피치는 손패에서만 가능하므로 이렇게 검사
-       {
-            foreach(var buff in e.card.cardInstance.currBuff)
-            {
-                foreach (GetModifier.BuffEffects effect in buff.buffEffect)
-                {
-                    if (effect.buffeffect is CantPitchEffectSO)
-                    {
-                        EventBus.Publish(new EventBus.AlarmText { alarmText = "이 카드엔 피치불가 저주가 걸려 있습니다!" });
 
-                        return;
-                    }
-                }
-            }
+        if (!e.card.IsPlayerHandCard || !e.card.selected || !IsInPlayerHand(e.card.cardInstance)) return;
 
-
-            if (e.card.IsPlayerHandCard && e.card.selected && item == e.card.cardInstance)
-            {
-                //_data.player.currEnergy += 1; // 구버전 일단 지우지 않고 놔둠
-                // 우클릭 = 카드 버리고 에너지 +1
-                if(!energyGenerator.IsFull())
-                    energyGenerator.AddPlayerEnergy(item.GetColorType());
-                // 김종호 신규 카드에너지 추가부분
-
-
-
-                GameLoopData.BattleLog bufferBattleLog = new GameLoopData.BattleLog();
-                bufferBattleLog.type = GameLoopData.LogType.peach;
-                bufferBattleLog.card = item;
-                bufferBattleLog.cardId = item.GetCardId();
-                bufferBattleLog.actor = _data.player;
-                bufferBattleLog.target = null;
-                //현재 턴수는 GameLoopData에서 이미 알고있어서 괜찮다.
-                EventBus.Publish(new EventBus.RequestAddLog { newBattleLog = bufferBattleLog });//로그 추가하라고 이벤트 터트림.
-
-
-
-
-                EventBus.Publish(new EventBus.RequestRelocateCard { card = e.card.cardInstance, to = CommonClass.ZoneType.PlayerGraveZone });//카드 스왑 매니저에 있는 카드 이동 시키기 이벤트 터트리기
-
-
-             
-
-
-                return;
-            }
+        if (!CanPitch(e.card.cardInstance))
+        {
+            EventBus.Publish(new EventBus.AlarmText { alarmText = "이 카드엔 피치불가 저주가 걸려 있습니다!" });
+            return;
         }
-        
+
+        TryPitch(e.card.cardInstance, _data);
     }
 
+    public static bool CanPitch(CardInstance card)
+    {
+        if (card == null || !card.isCardDataSOVaild()) return false;
 
+        foreach (Modifier modifier in card.currBuff)
+        {
+            foreach (GetModifier.BuffEffects effect in modifier.buffEffect)
+            {
+                if (effect.buffeffect is CantPitchEffectSO) return false;
+            }
+        }
+        return true;
+    }
+
+    public static bool TryPitch(CardInstance card, GameLoopData data)
+    {
+        if (!CanPitch(card) || data.Energy == null) return false;
+
+        EntityInstance owner = card.owner;
+        if (!owner.HandCards.Contains(card)) return false;
+
+        data.Energy.AddEnergy(owner.type, card.GetColorType());
+        EventBus.Publish(new EventBus.RequestAddLog
+        {
+            newBattleLog = new GameLoopData.BattleLog
+            {
+                type = GameLoopData.LogType.peach, card = card, cardId = card.GetCardId(), actor = owner
+            }
+        });
+        EventBus.Publish(new EventBus.RequestRelocateCard
+        {
+            card = card,
+            to = owner == data.player ? CommonClass.ZoneType.PlayerGraveZone : CommonClass.ZoneType.EnemyGraveZone
+        });
+        return true;
+    }
 
     private void e_TryPlayerUseBlockCard(EventBus.BlockButtonClicked e)
     {
         if (!CanEditDefense) return;
 
-        int cost = GetDefenseCostPreview();
-        if (_data.player.currEnergy < cost)
+        if (!energyGenerator.TryPay(_data.player.type, EnergyGenerator.GetDefenseCosts(currSelectedBlockCards)))
         {
             EventBus.Publish(new EventBus.AlarmText { alarmText = "코스트가 부족하여 카드를 쓸수 없다!" });
             return;
@@ -434,7 +429,6 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
 
         int blockScore =0;
         resolvingDefense = true;
-        _data.player.currEnergy -= cost;
 
         foreach (CardInstance card in currSelectedBlockCards)
         {
@@ -484,13 +478,10 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
 
     public int GetDefenseCostPreview()
     {
-        int cost = 0;
-        foreach (CardInstance card in currSelectedBlockCards)
-        {
-            if (card.GetCardType() is CardDataSO.CardType.Block && card.GetCardCost().Length > 0)
-                cost += card.GetCardCost()[0].cost;
-        }
-        return cost;
+        int total = 0;
+        foreach (CardDataSO.Cost cost in EnergyGenerator.GetDefenseCosts(currSelectedBlockCards))
+            total += Mathf.Max(0, cost.cost);
+        return total;
     }
 
     private int GetBaseDefenseScore()
@@ -531,20 +522,6 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
             return;
         }
 
-        // 기존 에너지 부족 확인 코드 |시작
-        //int cost = card.GetCardCost()[0].cost;
-  
-        //if (_data.player.currEnergy < cost)
-        //{
-        //    EventBus.Publish(new EventBus.AlarmText
-        //    {
-        //        alarmText = "코스트가 부족하여 카드를 쓸수 없다!"
-        //    });
-        //    return;
-        //}
-        //_data.player.currEnergy -= card.GetCardCost()[0].cost;
-        // 기존 에너지 부족 확인 코드 |끝
-        // 신규 에너지 부족 확인 코드
         if (!energyGenerator.IsSelectedEnergy(card))
         {
             EventBus.Publish(new EventBus.AlarmText{alarmText = "선택한 에너지가 부족하거나 코스트가 맞지 않습니다!"});

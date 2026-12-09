@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 public class EnemyAI : MonoBehaviour
@@ -89,7 +90,7 @@ public class EnemyAI : MonoBehaviour
             yield break;
         }
 
-        List<CardInstance> blockCards = dakgongAlgorithm.ChooseBlockCards(_data.enemy, incomingAttackCard);
+        List<CardInstance> blockCards = dakgongAlgorithm.ChooseBlockCards(_data.enemy, incomingAttackCard, _data.Energy);
         if (blockCards.Count == 0)
         {
             EventBus.Publish(new EventBus.AlarmText { alarmText = "Enemy cannot fully block." });
@@ -104,6 +105,16 @@ public class EnemyAI : MonoBehaviour
         if (fsmManager.GetCurrState() is not EnemyTryBlockPhaseState || _data.currAttackCard != incomingAttackCard)
         {
             SelectedDefenseCards = System.Array.Empty<CardInstance>();
+            TryBlockCor = null;
+            yield break;
+        }
+
+        if (!blockCards.TrueForAll(card => _data.enemy.BlockCards.Contains(card)) ||
+            !_data.Energy.TryPay(_data.enemy.type, EnergyGenerator.GetDefenseCosts(blockCards)))
+        {
+            SelectedDefenseCards = System.Array.Empty<CardInstance>();
+            EventBus.Publish(new EventBus.PlayerAttackSuccess { player = _data.player, enemy = _data.enemy });
+            EventBus.Publish(new EventBus.StartPlayerMainPhaseEvent { });
             TryBlockCor = null;
             yield break;
         }
@@ -154,7 +165,7 @@ public class EnemyAI : MonoBehaviour
 
         SetDefenseCardsByAlgorithm();
 
-        CardInstance attackCard = dakgongAlgorithm.ChooseAttackCard(_data.enemy);
+        CardInstance attackCard = dakgongAlgorithm.ChooseAttackCard(_data.enemy, _data.Energy, out var pitches);
         if (attackCard == null)
         {
             EventBus.Publish(new EventBus.AlarmText { alarmText = "Enemy has no playable attack." });
@@ -163,18 +174,16 @@ public class EnemyAI : MonoBehaviour
             yield break;
         }
 
-        PitchCardsForAttack(attackCard);
+        foreach (CardInstance pitch in pitches)
+            CardUseManager.TryPitch(pitch, _data);
 
-        int cost = dakgongAlgorithm.GetCardCost(attackCard);
-        if (_data.enemy.currEnergy < cost)
+        if (!_data.Energy.TryPay(_data.enemy.type, attackCard.GetCardCost(), attackCard.GetColorType()))
         {
             EventBus.Publish(new EventBus.AlarmText { alarmText = "Enemy does not have enough energy." });
             EventBus.Publish(new EventBus.StartPlayerMainPhaseEvent { });
             MainPhaseCor = null;
             yield break;
         }
-
-        _data.enemy.currEnergy -= cost;
 
         GameLoopData.BattleLog bufferLog = new GameLoopData.BattleLog();
         bufferLog.actor = _data.enemy;
@@ -220,29 +229,6 @@ public class EnemyAI : MonoBehaviour
                 card = card,
                 to = CommonClass.ZoneType.EnemyBlockZone
             });
-        }
-    }
-
-    void PitchCardsForAttack(CardInstance attackCard)//공격을 하기위해 피치한다. 
-    {
-        List<CardInstance> pitchCards = dakgongAlgorithm.ChoosePitchCards(_data.enemy, attackCard);
-        foreach (CardInstance card in pitchCards)
-        {
-            GameLoopData.BattleLog bufferLog = new GameLoopData.BattleLog();
-            bufferLog.actor = _data.enemy;
-            bufferLog.card = card;
-            bufferLog.cardId=card.GetCardId();
-            bufferLog.type = GameLoopData.LogType.peach;
-            EventBus.Publish<EventBus.RequestAddLog>(new EventBus.RequestAddLog { newBattleLog = bufferLog });//피치 로그 추가 요청
-
-
-
-            EventBus.Publish(new EventBus.RequestRelocateCard
-            {
-                card = card,
-                to = CommonClass.ZoneType.EnemyGraveZone
-            });
-            _data.enemy.currEnergy += 1;//피치해서 얻는게 늘어나면 여기를 바꿔야할듯.
         }
     }
 

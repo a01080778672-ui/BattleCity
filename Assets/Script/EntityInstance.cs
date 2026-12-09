@@ -72,26 +72,11 @@ public class EntityInstance: IModifierOwner //캡슐화를 위해 코드의 길이를 많이 �
         } 
     public int maxHp;
 
-    private int _currEnergy;
-    public int currEnergy
+    public void UpdateEnergyDisplay(int count, int capacity)
     {
-        get { return _currEnergy; }
-        set
-        {
-
-
-            _currEnergy = value;
-
-
-            if(value >= maxEnergy) _currEnergy = maxEnergy;
-            if (energyText!=null)
-            {
-                energyText.text=string.Format("{0}/{1}",_currEnergy,maxEnergy);
-            }
-
-        }
-        }
-    public int maxEnergy;
+        if (energyText != null)
+            energyText.text = string.Format("{0}/{1}", count, capacity);
+    }
 
     private List<CardInstance> _graveCards = new List<CardInstance>();
     private List<CardInstance> _handCards = new List<CardInstance>();
@@ -129,17 +114,11 @@ public class EntityInstance: IModifierOwner //캡슐화를 위해 코드의 길이를 많이 �
 
 
         _currHp = maxHp = MaxHP;
-        currEnergy = 0;
-        maxEnergy = 5;
 
         if (hpBar != null && hpText != null)
         {
             hpBar.value = (float)_currHp / (float)maxHp;
             hpText.text = string.Format("{0}/{1}", _currHp, maxHp);
-        }
-        if (energyText != null)
-        {
-            energyText.text = string.Format("{0}/{1}", _currEnergy, maxEnergy);
         }
         this.modifierSystem = modifierSystem;
 

@@ -11,39 +11,12 @@ public class EnergyConditionSO : ConditionSO
 
     public override bool Evaluate(CardContext ctx)
     {
-        if (isUsersHp)
-        {
-            if (isUpper)
-            {
-                return (ctx.usedEntity.currEnergy >= number);
-            }
-            else
-            {
-                return (ctx.usedEntity.currEnergy <= number);
-            }
+        EntityInstance entity = isUsersHp ? ctx?.usedEntity : ctx?.targetEntity;
+        EnergyGenerator energy = ctx?.gameLoopData?.Energy;
+        if (entity == null || energy == null) return false;
 
-
-
-
-
-        }
-        else
-        {
-            if (isUpper)
-            {
-                return (ctx.targetEntity.currEnergy >= number);
-            }
-            else
-            {
-                return (ctx.targetEntity.currEnergy <= number);
-            }
-
-
-
-        }
-
-
-
+        int balance = energy.GetEnergyCount(entity.type);
+        return isUpper ? balance >= number : balance <= number;
     }
 
     public override string GetEvaluateScript(CardContext ctx = null)

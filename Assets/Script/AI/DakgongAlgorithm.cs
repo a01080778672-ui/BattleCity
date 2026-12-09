@@ -84,84 +84,95 @@ public class DakgongAlgorithm
             .ToList();
     }
 
-    public CardInstance ChooseAttackCard(EntityInstance enemy)
+    public CardInstance ChooseAttackCard(EntityInstance enemy, EnergyGenerator energy, out List<CardInstance> pitches)
     {
-        if (enemy == null) return null;
+        pitches = null;
+        if (enemy == null || energy == null) return null;
 
-        string[] priority = ShouldUseIgniteFinisherPriority(enemy)
+        string[] priority = ShouldUseIgniteFinisherPriority(enemy, energy)
             ? IgniteFinisherAttackPriority
             : DefaultAttackPriority;
 
-        return SortByPriority(enemy.HandCards, priority)
-            .Where(IsAttackCard)
-            .Where(card => CanPayAfterPitch(enemy, card))
-            .FirstOrDefault();
+        foreach (CardInstance attack in SortByPriority(enemy.HandCards, priority).Where(IsAttackCard))
+        {
+            pitches = ChoosePitchCards(enemy, attack, energy);
+            if (pitches != null) return attack;
+        }
+        return null;
     }
 
-    public List<CardInstance> ChoosePitchCards(EntityInstance enemy, CardInstance targetAttackCard)
+    private List<CardInstance> ChoosePitchCards(EntityInstance enemy, CardInstance attack, EnergyGenerator energy)
     {
-        var result = new List<CardInstance>();
-        if (enemy == null || targetAttackCard == null) return result;
+        var pitches = new List<CardInstance>();
+        var pool = energy.CopyEnergy(enemy.type);
+        CardDataSO.Cost[] costs = attack.GetCardCost();
+        if (EnergyGenerator.CanPay(pool, costs)) return pitches;
 
-        int needEnergy = GetCardCost(targetAttackCard) - enemy.currEnergy;
-        if (needEnergy <= 0) return result;
-
-        return SortForPitch(enemy.HandCards)
-            .Where(card => card != targetAttackCard)
-            .Take(needEnergy)
+        List<CardInstance> candidates = SortForPitch(enemy.HandCards)
+            .Where(card => card != attack && CardUseManager.CanPitch(card))
             .ToList();
+        int limit = Math.Min(candidates.Count, energy.Capacity - pool.Count);
+        for (int count = 1; count <= limit; count++)
+        {
+            if (FindPitchPlan(candidates, 0, count, pool, pitches, costs)) return pitches;
+        }
+        return null;
+    }
+
+    private static bool FindPitchPlan(List<CardInstance> candidates, int start, int remaining,
+        List<CardDataSO.ColorType> pool, List<CardInstance> pitches, CardDataSO.Cost[] costs)
+    {
+        if (remaining == 0) return EnergyGenerator.CanPay(pool, costs);
+
+        for (int i = start; i <= candidates.Count - remaining; i++)
+        {
+            CardInstance card = candidates[i];
+            pool.Add(card.GetColorType());
+            pitches.Add(card);
+            if (FindPitchPlan(candidates, i + 1, remaining - 1, pool, pitches, costs)) return true;
+            pitches.RemoveAt(pitches.Count - 1);
+            pool.RemoveAt(pool.Count - 1);
+        }
+        return false;
     }
 
     public bool ShouldDefend(EntityInstance enemy, CardInstance incomingAttackCard)
     {
-        if (enemy == null || incomingAttackCard == null) return false;
-        if (enemy.BlockCards.Count == 0) return false;
-        if (!CanFullyBlock(enemy, incomingAttackCard)) return false;
+        if (enemy == null || incomingAttackCard == null || enemy.BlockCards.Count == 0) return false;
 
         int incomingDamage = GetAttackDamage(incomingAttackCard);
-        if (enemy.currHp <= incomingDamage) return true;
-        if (incomingDamage >= 3) return true;
-        if (HasCardName(incomingAttackCard, Club)) return true;
+        return enemy.currHp <= incomingDamage || incomingDamage >= 3 || HasCardName(incomingAttackCard, Club);
+    }
 
+    public List<CardInstance> ChooseBlockCards(EntityInstance enemy, CardInstance incomingAttackCard, EnergyGenerator energy)
+    {
+        var selected = new List<CardInstance>();
+        List<CardInstance> candidates = SortByPriority(enemy.BlockCards, DefenseSetPriority).ToList();
+        FindDefense(candidates, 0, selected, GetAttackPower(incomingAttackCard), enemy, energy);
+        return selected;
+    }
+
+    private bool FindDefense(List<CardInstance> candidates, int start, List<CardInstance> selected,
+        int remainingPower, EntityInstance enemy, EnergyGenerator energy)
+    {
+        for (int i = start; i < candidates.Count; i++)
+        {
+            CardInstance card = candidates[i];
+            selected.Add(card);
+            if (energy.CanPay(enemy.type, EnergyGenerator.GetDefenseCosts(selected)))
+            {
+                int remaining = remainingPower - GetBlockPower(card);
+                if (remaining <= 0 || FindDefense(candidates, i + 1, selected, remaining, enemy, energy))
+                    return true;
+            }
+            selected.RemoveAt(selected.Count - 1);
+        }
         return false;
     }
 
-    public List<CardInstance> ChooseBlockCards(EntityInstance enemy, CardInstance incomingAttackCard)
+    private static int GetCardCost(CardInstance card)
     {
-        var selectedCards = new List<CardInstance>();
-        if (enemy == null || incomingAttackCard == null) return selectedCards;
-
-        int requiredPower = GetAttackPower(incomingAttackCard);
-        int blockScore = 0;
-
-        foreach (CardInstance card in SortByPriority(enemy.BlockCards, DefenseSetPriority))
-        {
-            selectedCards.Add(card);
-            blockScore += GetBlockPower(card);
-
-            if (blockScore >= requiredPower)
-            {
-                return selectedCards;
-            }
-        }
-
-        selectedCards.Clear();
-        return selectedCards;
-    }
-
-    public bool CanFullyBlock(EntityInstance enemy, CardInstance incomingAttackCard)
-    {
-        return ChooseBlockCards(enemy, incomingAttackCard).Count > 0;
-    }
-
-    public int GetCardCost(CardInstance card)
-    {
-        if (card == null || card.isCardDataSOVaild()==false ||  card.GetCardCost().Length == 0)
-        {
-            return 0;
-        }
-
-        return Math.Max(0, card.GetCardCost()[0].cost);
+        return card.GetCardCost()?.Sum(cost => Math.Max(0, cost.cost)) ?? 0;
     }
 
     public int GetAttackDamage(CardInstance card)
@@ -187,29 +198,13 @@ public class DakgongAlgorithm
         return Math.Max(0, blockPower);
     }
 
-    private bool CanPayAfterPitch(EntityInstance enemy, CardInstance targetAttackCard)
-    {
-        if (enemy == null || targetAttackCard == null) return false;
-
-        int needEnergy = GetCardCost(targetAttackCard) - enemy.currEnergy;
-        if (needEnergy <= 0) return true;
-
-        int pitchableCount = SortForPitch(enemy.HandCards)
-            .Count(card => card != targetAttackCard);
-
-        return pitchableCount >= needEnergy;
-    }
-
-    private bool ShouldUseIgniteFinisherPriority(EntityInstance enemy)
+    private bool ShouldUseIgniteFinisherPriority(EntityInstance enemy, EnergyGenerator energy)
     {
         CardInstance igniteCard = enemy.HandCards.FirstOrDefault(card => HasCardName(card, Ignite));
         if (igniteCard == null) return false;
 
-        int needEnergy = GetCardCost(igniteCard) - enemy.currEnergy;
-        int pitchCount = Math.Max(0, needEnergy);
-        if (ChoosePitchCards(enemy, igniteCard).Count < pitchCount) return false;
-
-        return enemy.HandCards.Count - 1 - pitchCount == 0;
+        List<CardInstance> pitches = ChoosePitchCards(enemy, igniteCard, energy);
+        return pitches != null && enemy.HandCards.Count - 1 == pitches.Count;
     }
 
     private IEnumerable<CardInstance> SortByPriority(IEnumerable<CardInstance> cards, string[] priority)
