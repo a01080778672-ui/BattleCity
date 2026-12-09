@@ -26,12 +26,12 @@ public class EnergySelectButton : MonoBehaviour, IPointerClickHandler
 
         if (isSelected)
         {
-            energyGenerator.DeselectEnergy(gameObject, color);
+            energyGenerator.DeselectEnergy(gameObject);
             isSelected = false;
         }
         else
         {
-            energyGenerator.SelectEnergy(gameObject, color);
+            energyGenerator.SelectEnergy(gameObject);
             isSelected = true;
         }
     }
