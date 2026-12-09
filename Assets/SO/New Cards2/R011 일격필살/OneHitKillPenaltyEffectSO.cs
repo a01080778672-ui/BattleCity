@@ -5,7 +5,8 @@ public class OneHitKillPenaltyEffectSO : EffectSO
 {
     public override void Execute(CardContext ctx, int effectPower)
     {
-        if (ctx == null || ctx.gameLoopData == null)
+        if (ctx?.usedEntity == null || ctx.gameLoopData == null ||
+            ctx.usedEntity != ctx.gameLoopData.player)
             return;
 
         CardUseManager manager =

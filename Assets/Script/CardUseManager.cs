@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 
+using System.Linq;
 using UnityEngine;
 
 public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 당담하는 매니저이다.
@@ -198,23 +199,32 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
     IEnumerator InitCardAwakeBuff(EventBus.NewCardAwaken e)
     {
         yield return null;
-  
-        CardContext ctx = new CardContext(e.card, fsmManager.GetCurrState(), _data, e.card.owner, null, _data.battleLogs);
-
-        foreach (CardDataSO.EffectDefinition effect in cardDB.GetCardSO(e.card.GetCardId()).AwakeEffects)//태어날때 가지게 될 효과 부여하기 위해서 순회
-        {
-            bool isSuccess = true;
-            foreach (ConditionSO condition in effect.conditions)
-            {
-
-                if (condition.Evaluate(ctx) == false)
-                { isSuccess = false; break; }
-            }
-
-            if (isSuccess) effect.effects.Execute(ctx, effect.effectPower);
-        }
+        ApplyAwakeEffects(e.card, enteringAttackZone: false);
     }
 
+    private void ApplyAwakeEffects(CardInstance card, bool enteringAttackZone)
+    {
+        if (card?.owner == null || _data == null || card.GetAwakeEffects() is not { } effects)
+            return;
+
+        EntityInstance target = enteringAttackZone ? _data.GetOtherEntity(card.owner) : null;
+        CardContext context = new CardContext(card, fsmManager.GetCurrState(), _data, card.owner, target, _data.battleLogs);
+
+        foreach (CardDataSO.EffectDefinition effect in effects)
+        {
+            if (effect.effects == null) continue;
+
+            ConditionSO[] conditions = effect.conditions ?? Array.Empty<ConditionSO>();
+            bool requiresAttackZone = conditions.Any(condition =>
+                condition is IsCardWhereLocationConditionSO { ChecksAttackZone: true });
+
+            if (requiresAttackZone == enteringAttackZone &&
+                conditions.All(condition => condition != null && condition.Evaluate(context)))
+            {
+                effect.effects.Execute(context, effect.effectPower);
+            }
+        }
+    }
 
     private void e_FSMchanged(EventBus.FSMChanged e)
     {
@@ -224,20 +234,23 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
         currSelectedBlockCards.Clear();
         resolvingDefense = false;
 
-        // 적의 턴 종료 후 플레이어 턴 시작 시 에너지 회복
-        if (e.prev is EnemyMainPhaseState && e.curr is PlayerMainPhaseState)
+        if (e.curr is PlayerMainPhaseState && (e.prev is StartSettingState or EnemyMainPhaseState))
         {
             energyGenerator.AddEnergy(IModifierOwner.UserType.player, CardDataSO.ColorType.red, 2);
         }
         // 플레이어의 턴 종료 후 적 턴 시작 시 에너지 회복
         if (e.prev is PlayerSettingBlockPhaseState && e.curr is EnemyMainPhaseState)
         {
-            energyGenerator.AddEnergy(IModifierOwner.UserType.enemy, CardDataSO.ColorType.green, 2);
+            //if (!energyGenerator.IsFullEnemy()) energyGenerator.AddEnemyEnergy(CardDataSO.ColorType.green);
+            //if (!energyGenerator.IsFullEnemy()) energyGenerator.AddEnemyEnergy(CardDataSO.ColorType.green);
         }
     }
 
     private void OnCardRelocated(EventBus.RelocateCardUI e)
     {
+        if (e.to is CommonClass.ZoneType.PlayerAttackZone or CommonClass.ZoneType.EnemyAttackZone)
+            ApplyAwakeEffects(e.card, enteringAttackZone: true);
+
         if (e.from != CommonClass.ZoneType.PlayerBlockZone) return;
         pendingSetCards.Remove(e.card);
         if (!resolvingDefense && currSelectedBlockCards.Remove(e.card))

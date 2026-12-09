@@ -2654,7 +2654,7 @@ PrefabInstance:
       objectReference: {fileID: 1235726476}
     - target: {fileID: 3694066082280618303, guid: d9dc204f270fa6c4a913eabe5b2ec0eb, type: 3}
       propertyPath: energyPrefabs.Array.size
-      value: 7
+      value: 6
       objectReference: {fileID: 0}
     - target: {fileID: 3694066082280618303, guid: d9dc204f270fa6c4a913eabe5b2ec0eb, type: 3}
       propertyPath: energyPrefabs.Array.data[0]
@@ -2667,23 +2667,23 @@ PrefabInstance:
     - target: {fileID: 3694066082280618303, guid: d9dc204f270fa6c4a913eabe5b2ec0eb, type: 3}
       propertyPath: energyPrefabs.Array.data[2]
       value: 
-      objectReference: {fileID: 281049818206988971, guid: cfd4ed10bfdcdd64b9c85d32fc6e65e1, type: 3}
+      objectReference: {fileID: 8652384930377652305, guid: de45b8ebbc391864cbee23d24cd2447e, type: 3}
     - target: {fileID: 3694066082280618303, guid: d9dc204f270fa6c4a913eabe5b2ec0eb, type: 3}
       propertyPath: energyPrefabs.Array.data[3]
       value: 
-      objectReference: {fileID: 8652384930377652305, guid: de45b8ebbc391864cbee23d24cd2447e, type: 3}
+      objectReference: {fileID: 2176142627515084329, guid: 8f8cb08b188a2854f8e9208929556683, type: 3}
     - target: {fileID: 3694066082280618303, guid: d9dc204f270fa6c4a913eabe5b2ec0eb, type: 3}
       propertyPath: energyPrefabs.Array.data[4]
       value: 
-      objectReference: {fileID: 2176142627515084329, guid: 8f8cb08b188a2854f8e9208929556683, type: 3}
+      objectReference: {fileID: 1376189493758310408, guid: e643b9d12690a7346acf9a26a4072a04, type: 3}
     - target: {fileID: 3694066082280618303, guid: d9dc204f270fa6c4a913eabe5b2ec0eb, type: 3}
       propertyPath: energyPrefabs.Array.data[5]
       value: 
-      objectReference: {fileID: 1376189493758310408, guid: e643b9d12690a7346acf9a26a4072a04, type: 3}
+      objectReference: {fileID: 8424605118665678325, guid: b16903735c5d03643b4735325f684965, type: 3}
     - target: {fileID: 3694066082280618303, guid: d9dc204f270fa6c4a913eabe5b2ec0eb, type: 3}
       propertyPath: energyPrefabs.Array.data[6]
       value: 
-      objectReference: {fileID: 8424605118665678325, guid: b16903735c5d03643b4735325f684965, type: 3}
+      objectReference: {fileID: 281049818206988971, guid: cfd4ed10bfdcdd64b9c85d32fc6e65e1, type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -3874,7 +3874,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &811260320
 RectTransform:
   m_ObjectHideFlags: 0
@@ -6321,7 +6321,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 70, y: -213}
+  m_AnchoredPosition: {x: 70, y: -70}
   m_SizeDelta: {x: 70, y: 70}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1225317521

@@ -56,26 +56,9 @@ public class BigHoverUICard : MonoBehaviour
             CardBottomPowerNumberText.text = card.cardInstance.GetPower().ToString();
 
 
-              CardEffectText.text = "";
-              illustration.sprite = card.cardInstance.GetIllustration();
+            CardEffectText.text = card.cardInstance.GetCardDescription();
+            illustration.sprite = card.cardInstance.GetIllustration();
 
-            foreach (var effect in card.cardInstance.GetHitEffects())
-            {
-                if (effect.conditions.Length != 0)
-                {
-                     foreach (var condition in effect.conditions)
-                    CardEffectText.text += condition.GetEvaluateScript() + "\n";//조건이 있으면 먼저 적음
-                }
-
-
-                 CardEffectText.text += effect.effects.GetCardScript(effect.effectPower) + "\n";//그 카드의 적중효과를 적음
-
-
-            }
-            if (card.cardInstance.GetCardType() == CardDataSO.CardType.Block)
-            {
-                CardEffectText.text += string.Format("{0}방어력", card.cardInstance.GetBlockPower()) + "\n";
-            }
             switch (card.cardInstance.GetCardType())
             {
                 case CardDataSO.CardType.Attack:
@@ -83,6 +66,12 @@ public class BigHoverUICard : MonoBehaviour
                     break;
                 case CardDataSO.CardType.Block:
                   CardTypeText.text = "수비";
+                    break;
+                case CardDataSO.CardType.Skill:
+                    CardTypeText.text = "기술";
+                    break;
+                case CardDataSO.CardType.Debuff:
+                    CardTypeText.text = "상태이상";
                     break;
                 default:
                    CardTypeText.text = "타입없음";

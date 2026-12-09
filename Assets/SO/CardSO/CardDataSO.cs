@@ -21,7 +21,9 @@ public class CardDataSO : ScriptableObject
     {
         None,
         Attack,
-        Block
+        Block,
+        Skill,
+        Debuff
     }
     public enum ColorType
     {

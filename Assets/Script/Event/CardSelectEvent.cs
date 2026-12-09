@@ -3,7 +3,7 @@ using UnityEngine;
 
 public class CardSelectEvent : MonoBehaviour
 {
-    private const int TestCardId = 10;
+    private const int TestCardId = 3;
 
     [SerializeField] private CardDB cardDB;
     [SerializeField] private RectTransform[] cardSlots;

@@ -7,6 +7,9 @@ public class IsCardWhereLocationConditionSO : ConditionSO //카드가 어디 위치해있
     [SerializeField] CommonClass.ZoneType where;
 
 
+    public bool ChecksAttackZone =>
+        where is CommonClass.ZoneType.PlayerAttackZone or CommonClass.ZoneType.EnemyAttackZone;
+
     public override bool Evaluate(CardContext ctx)
     {
         if (ctx.usedEntity.type == IModifierOwner.UserType.player)

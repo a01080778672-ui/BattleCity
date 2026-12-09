@@ -26,7 +26,9 @@ public class DestroyBlockCardEffectSO : EffectSO
         EventBus.Publish(new EventBus.RequestRelocateCard
         {
             card = selectedCard,
-            to = CommonClass.ZoneType.EnemyGraveZone
+            to = ctx.targetEntity.type == IModifierOwner.UserType.player
+                ? CommonClass.ZoneType.PlayerGraveZone
+                : CommonClass.ZoneType.EnemyGraveZone
         });
     }
 
