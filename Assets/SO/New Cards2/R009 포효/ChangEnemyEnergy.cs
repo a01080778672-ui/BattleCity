@@ -1,48 +1,15 @@
 
 using UnityEngine;
-using static CardDataSO;
 
 [CreateAssetMenu(menuName = "SO/Effects/R009ChangeEnemyEnergy")]
 public class ChangEnemyEnergy : EffectSO
 {
     public override void Execute(CardContext ctx, int effectPower)
     {
-        if (ctx == null || ctx.usedEntity == null ||
-            ctx.targetEntity == null || ctx.gameLoopData == null)
-            return;
+        EnergyGenerator energy = ctx?.gameLoopData?.Energy;
+        if (ctx?.targetEntity == null || energy == null) return;
 
-        EnergyGenerator generator =
-            Object.FindObjectOfType<EnergyGenerator>();
-
-        if (generator == null) return;
-
-        // 상대가 플레이어인지 적인지 확인
-        bool targetIsPlayer =
-            ctx.targetEntity == ctx.gameLoopData.player;
-
-        IModifierOwner.UserType targetType =
-            targetIsPlayer ? IModifierOwner.UserType.player : IModifierOwner.UserType.enemy;
-
-        int count = generator.GetEnergyCount(targetType);
-
-        if (targetIsPlayer)
-        {
-            generator.RemoveAllPlayerEnergy();
-
-            for (int i = 0; i < count; i++)
-            {
-                generator.AddPlayerEnergy(ColorType.colorless);
-            }
-        }
-        else
-        {
-            generator.RemoveAllEnemyEnergy();
-
-            for (int i = 0; i < count; i++)
-            {
-                generator.AddEnemyEnergy(ColorType.colorless);
-            }
-        }
+        energy.ConvertToColorless(ctx.targetEntity.type);
     }
 
     public override string GetCardScript(

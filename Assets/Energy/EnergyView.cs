@@ -27,37 +27,10 @@ public class EnergyView : MonoBehaviour
         }
     }
 
-    // 플레이어 에너지 생성
-    public void CreatePlayerEnergy(CardDataSO.ColorType color, EnergyGenerator generator)
+    public void CreateEnergy(CardDataSO.ColorType color, EnergyGenerator generator, IModifierOwner.UserType side)
     {
-        Debug.Log(color);
-
-        CreateEnergy(
-            color,
-            playerEnergyList,
-            generator,
-            true
-        );
-    }
-
-    // 적 에너지 생성
-    public void CreateEnemyEnergy(CardDataSO.ColorType color,EnergyGenerator generator)
-    {
-        CreateEnergy(
-            color,
-            enemyEnergyList,
-            generator,
-            false
-        );
-    }
-
-    // 에너지 오브젝트 생성
-    private void CreateEnergy(
-        CardDataSO.ColorType color,
-        Transform parent,
-        EnergyGenerator generator,
-        bool isPlayer)
-    {
+        bool isPlayer = side == IModifierOwner.UserType.player;
+        Transform parent = GetEnergyList(side);
         GameObject newEnergy = Instantiate(
             energyPrefabs[(int)color],
             parent
@@ -84,7 +57,7 @@ public class EnergyView : MonoBehaviour
     }
 
     // 선택 여부에 따른 에너지 위치 재배치
-    public void RepositionEnergy(List<GameObject> selectedEnergyObjects)
+    public void RepositionPlayerEnergy(List<GameObject> selectedEnergyObjects)
     {
         int normalCount = 0;
         int selectedCount = 0;
@@ -128,17 +101,24 @@ public class EnergyView : MonoBehaviour
         Destroy(energy);
     }
 
-    public int GetPlayerEnergyCount()
+    public void RepositionEnemyEnergy()
     {
-        return playerEnergyList.childCount;
+        for (int i = 0; i < enemyEnergyList.childCount; i++)
+        {
+            Transform icon = enemyEnergyList.GetChild(i);
+            Vector3 position = icon.localPosition;
+            position.x = 100 + i * 100;
+            icon.localPosition = position;
+        }
     }
 
-    public GameObject GetPlayerEnergyObject(int index)
+    public GameObject GetEnergyObject(IModifierOwner.UserType side, int index)
     {
-        if (index < 0 || index >= playerEnergyList.childCount)
-            return null;
+        return GetEnergyList(side).GetChild(index).gameObject;
+    }
 
-        return playerEnergyList.GetChild(index).gameObject;
+    private Transform GetEnergyList(IModifierOwner.UserType side)
+    {
+        return side == IModifierOwner.UserType.player ? playerEnergyList : enemyEnergyList;
     }
 }
-
