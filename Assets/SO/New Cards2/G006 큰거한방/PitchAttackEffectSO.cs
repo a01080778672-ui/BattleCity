@@ -57,10 +57,7 @@ public class PitchAttackEffectSO : EffectSO //이번턴에 차지한 횟수만큼 무슨 효과
         }
 
         // 손패에 없는 카드는 새로 증가시키지 않음
-        bool isInHand = ctx.usedEntity.HandCards.Contains(card);
-
-        // 손패에서 사용된 뒤에는 기존 증가량 유지
-        if (!isInHand)
+        if (!ctx.usedEntity.HandCards.Contains(card) && ctx.gameLoopData.currAttackCard != card)
             return;
 
         int newAttack = pitchCount * effectPower;

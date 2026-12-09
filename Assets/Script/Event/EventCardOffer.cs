@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using TMPro;
 using UnityEngine;
 
@@ -33,11 +32,13 @@ internal sealed class EventCardOffer
         front.Find("카드이름").GetComponent<TMP_Text>().text = card.cardName;
         front.Find("데미지 텍스트").GetComponent<TMP_Text>().text = card.attack.ToString();
         front.Find("파워 텍스트").GetComponent<TMP_Text>().text = card.power.ToString();
-        front.Find("카드설명").GetComponent<TMP_Text>().text = Describe(card);
+        front.Find("카드설명").GetComponent<TMP_Text>().text = card.cardDescription;
         front.Find("카드타입").GetComponent<TMP_Text>().text = card.type switch
         {
             CardDataSO.CardType.Attack => "공격",
             CardDataSO.CardType.Block => "수비",
+            CardDataSO.CardType.Skill => "기술",
+            CardDataSO.CardType.Debuff => "상태이상",
             _ => "타입없음"
         };
         front.Find("일러스트").GetComponent<UnityEngine.UI.Image>().sprite = card.illustration;
@@ -107,37 +108,5 @@ internal sealed class EventCardOffer
         }
 
         outline.enabled = highlighted;
-    }
-
-    private static string Describe(CardDataSO card)
-    {
-        if (!string.IsNullOrWhiteSpace(card.cardDescription))
-            return card.cardDescription;
-
-        var text = new StringBuilder();
-        if (card.type == CardDataSO.CardType.Block)
-            text.AppendLine($"{card.blockPower}방어력");
-
-        if (card.hitEffects != null)
-        {
-            foreach (CardDataSO.EffectDefinition effect in card.hitEffects)
-            {
-                if (effect.effects == null)
-                    continue;
-
-                if (effect.conditions != null)
-                {
-                    foreach (var condition in effect.conditions)
-                    {
-                        if (condition != null)
-                            text.AppendLine(condition.GetEvaluateScript());
-                    }
-                }
-
-                text.AppendLine(effect.effects.GetCardScript(effect.effectPower));
-            }
-        }
-
-        return text.ToString().TrimEnd();
     }
 }

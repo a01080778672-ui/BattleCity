@@ -149,6 +149,11 @@ public class CardInstance : IModifierOwner  //카드의 정보 카드의 오염 여부나 카�
     {
         return CardDataSO.type;
     }
+    public IReadOnlyList<EffectDefinition> GetAwakeEffects()
+    {
+        return CardDataSO?.AwakeEffects;
+    }
+
     public List<EffectDefinition> GetHitEffects()
     {
         return CardDataSO.hitEffects;
@@ -165,6 +170,9 @@ public class CardInstance : IModifierOwner  //카드의 정보 카드의 오염 여부나 카�
     }
   
 
-   
+   public string GetCardDescription()
+    {
+        return CardDataSO.cardDescription;
+    }
 
 }

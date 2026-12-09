@@ -579,6 +579,7 @@ public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
             cardEffectText.text = "";
             illustration.sprite = cardInstance.GetIllustration();
 
+            cardEffectText.text = cardInstance.GetCardDescription();
 
             foreach (var effect in cardInstance.GetHitEffects())
             {
@@ -586,18 +587,16 @@ public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
                 {
                     foreach (var condition in effect.conditions)
                     {
-                        cardEffectText.text += condition.GetEvaluateScript() + "\n";//우선 조건이 있으면 조건을 적음
+                        // cardEffectText.text += condition.GetEvaluateScript() + "\n";//우선 조건이 있으면 조건을 적음
                     }
 
                 }
-                cardEffectText.text += effect.effects.GetCardScript(effect.effectPower) + "\n";//적중효과를 적음
-
+                // cardEffectText.text += effect.effects.GetCardScript(effect.effectPower) + "\n";//적중효과를 적음               
             }
 
             if (cardInstance.GetCardType() is CardDataSO.CardType.Block)
             {
-
-                cardEffectText.text += string.Format("{0}방어력", cardInstance.GetBlockPower()) + "\n";
+                // cardEffectText.text += string.Format("{0}방어력", cardInstance.GetBlockPower()) + "\n";
             }
             switch (cardInstance.GetCardType())
             {
@@ -606,6 +605,12 @@ public class CardView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
                     break;
                 case CardDataSO.CardType.Block:
                     CardTypeText.text = "수비";
+                    break;
+                case CardDataSO.CardType.Skill:
+                    CardTypeText.text = "기술";
+                    break;
+                case CardDataSO.CardType.Debuff:
+                    CardTypeText.text = "상태이상";
                     break;
                 default:
                     CardTypeText.text = "타입없음";

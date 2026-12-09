@@ -6,6 +6,7 @@ public class HandCardNumberConditionSO : ConditionSO
 {
     [SerializeField] bool isUpper;
     [SerializeField] bool isUsersCard;
+    [SerializeField] bool isSame;
     [SerializeField] int number;
 
 
@@ -22,10 +23,6 @@ public class HandCardNumberConditionSO : ConditionSO
                 return (ctx.usedEntity.HandCards.Count <= number);
             }
 
-
-
-
-
         }
         else
         {
@@ -37,7 +34,6 @@ public class HandCardNumberConditionSO : ConditionSO
             {
                 return (ctx.targetEntity.HandCards.Count <= number);
             }
-
 
 
         }
