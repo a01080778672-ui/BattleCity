@@ -158,7 +158,7 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
         }
 
         // 매 턴마다 플레이어 에너지 2 회
-        energyGenerator.AddEnergy(IModifierOwner.UserType.player, CardDataSO.ColorType.red, 2);
+        // energyGenerator.AddEnergy(IModifierOwner.UserType.player, CardDataSO.ColorType.red, 2);
       
         CreateDeck();
     }
