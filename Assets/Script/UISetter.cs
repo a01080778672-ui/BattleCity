@@ -200,6 +200,7 @@ public partial class UISetter : MonoBehaviour//카드만 만지는 CardUISetter�
 
         Sequence seq = DOTween.Sequence();
         seq.SetTarget(text);
+        seq.SetLink(text.gameObject, LinkBehaviour.KillOnDestroy);
         
        
         seq.AppendInterval(initTime); // 5초 대기

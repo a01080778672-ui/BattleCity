@@ -127,7 +127,7 @@ public partial class UISetter
         label.enableAutoSizing = true;
         label.fontSizeMin = fontSize * 0.65f;
         label.fontSizeMax = fontSize;
-        label.enableWordWrapping = false;
+        label.textWrappingMode = TextWrappingModes.NoWrap;
         label.alignment = TextAlignmentOptions.MidlineRight;
         label.raycastTarget = false;
         return label;

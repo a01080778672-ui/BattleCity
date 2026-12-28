@@ -51,7 +51,7 @@ public class EventTooltipUI : MonoBehaviour
         rect.anchorMax = new Vector2(0, 1);
         rect.pivot = new Vector2(0, 1);
 
-        text.enableWordWrapping = true;
+        text.textWrappingMode = TextWrappingModes.Normal;
         text.enableAutoSizing = false;
     }
 
