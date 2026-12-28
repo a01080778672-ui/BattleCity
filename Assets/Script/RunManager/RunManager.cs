@@ -125,30 +125,30 @@ public class RunManager : MonoBehaviour
     // 플레이어 시작 덱 생성 함수
     private void SetPlayerStartDeck()
     {
-        //playerStartDeck.Add(new PlayerCard(id: 1, amount: 4));
-        //playerStartDeck.Add(new PlayerCard(id: 20, amount: 1));
-        //playerStartDeck.Add(new PlayerCard(id: 10, amount: 1));
-        //playerStartDeck.Add(new PlayerCard(id: 5, amount: 4));
-    
-        playerStartDeck.Add(new PlayerCard(id: 1, amount: 1));
-        playerStartDeck.Add(new PlayerCard(id: 3, amount: 1));
-        playerStartDeck.Add(new PlayerCard(id: 4, amount: 1));
-        playerStartDeck.Add(new PlayerCard(id: 5, amount: 1));
-        playerStartDeck.Add(new PlayerCard(id: 6, amount: 1));
-        playerStartDeck.Add(new PlayerCard(id: 7, amount: 1));
-        playerStartDeck.Add(new PlayerCard(id: 8, amount: 1));
-        playerStartDeck.Add(new PlayerCard(id: 9, amount: 1));
-        playerStartDeck.Add(new PlayerCard(id: 10, amount: 1));
-        playerStartDeck.Add(new PlayerCard(id: 11, amount: 1));
-        playerStartDeck.Add(new PlayerCard(id: 12, amount: 1));
-        playerStartDeck.Add(new PlayerCard(id: 13, amount: 1));
-        playerStartDeck.Add(new PlayerCard(id: 14, amount: 1));
-        playerStartDeck.Add(new PlayerCard(id: 15, amount: 1));
-        playerStartDeck.Add(new PlayerCard(id: 16, amount: 1));
-        playerStartDeck.Add(new PlayerCard(id: 17, amount: 1));
-        playerStartDeck.Add(new PlayerCard(id: 18, amount: 1));
-        playerStartDeck.Add(new PlayerCard(id: 19, amount: 1));
+        playerStartDeck.Add(new PlayerCard(id: 1, amount: 4));
         playerStartDeck.Add(new PlayerCard(id: 20, amount: 1));
+        playerStartDeck.Add(new PlayerCard(id: 10, amount: 1));
+        playerStartDeck.Add(new PlayerCard(id: 5, amount: 4));
+
+        //playerStartDeck.Add(new PlayerCard(id: 1, amount: 1));
+        //playerStartDeck.Add(new PlayerCard(id: 3, amount: 1));
+        //playerStartDeck.Add(new PlayerCard(id: 4, amount: 1));
+        //playerStartDeck.Add(new PlayerCard(id: 5, amount: 1));
+        //playerStartDeck.Add(new PlayerCard(id: 6, amount: 1));
+        //playerStartDeck.Add(new PlayerCard(id: 7, amount: 1));
+        //playerStartDeck.Add(new PlayerCard(id: 8, amount: 1));
+        //playerStartDeck.Add(new PlayerCard(id: 9, amount: 1));
+        //playerStartDeck.Add(new PlayerCard(id: 10, amount: 1));
+        //playerStartDeck.Add(new PlayerCard(id: 11, amount: 1));
+        //playerStartDeck.Add(new PlayerCard(id: 12, amount: 1));
+        //playerStartDeck.Add(new PlayerCard(id: 13, amount: 1));
+        //playerStartDeck.Add(new PlayerCard(id: 14, amount: 1));
+        //playerStartDeck.Add(new PlayerCard(id: 15, amount: 1));
+        //playerStartDeck.Add(new PlayerCard(id: 16, amount: 1));
+        //playerStartDeck.Add(new PlayerCard(id: 17, amount: 1));
+        //playerStartDeck.Add(new PlayerCard(id: 18, amount: 1));
+        //playerStartDeck.Add(new PlayerCard(id: 19, amount: 1));
+        //playerStartDeck.Add(new PlayerCard(id: 20, amount: 1));
 
     }
 
