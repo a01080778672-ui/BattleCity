@@ -130,40 +130,28 @@ public class AudioManager : MonoBehaviour
     private void OnRelocateCard(EventBus.RelocateCardUI e)
     {
         // 피치 ( 패 -> 무덤 )
-        if (e.from == CommonClass.ZoneType.PlayerHandZone &&
-            e.to == CommonClass.ZoneType.PlayerGraveZone)
+        if (e.from == CommonClass.ZoneType.HandZone &&
+            e.to == CommonClass.ZoneType.GraveZone)
         {
             PlaySfx(Sfx.Charge);
         }
-        if (e.from == CommonClass.ZoneType.EnemyHandZone &&
-             e.to == CommonClass.ZoneType.EnemyGraveZone)
-        {
-            PlaySfx(Sfx.Charge);
-        }
+       
 
         // 공격 ( 패 -> 공격존 )
-        if (e.from == CommonClass.ZoneType.PlayerHandZone &&
-            e.to == CommonClass.ZoneType.PlayerAttackZone)
+        if (e.from == CommonClass.ZoneType.HandZone &&
+            e.to == CommonClass.ZoneType.AttackZone)
         {
             PlaySfx(Sfx.CardUse);
         }
-        if (e.from == CommonClass.ZoneType.EnemyHandZone &&
-             e.to == CommonClass.ZoneType.EnemyAttackZone)
-        {
-            PlaySfx(Sfx.CardUse);
-        }
+        
 
         // 방어 세트 ( 패 -> 방어존 )
-        if (e.from == CommonClass.ZoneType.PlayerHandZone &&
-            e.to == CommonClass.ZoneType.PlayerBlockZone)
+        if (e.from == CommonClass.ZoneType.HandZone &&
+            e.to == CommonClass.ZoneType.BlockZone)
         {
             PlaySfx(Sfx.DefenseSet);
         }
-        if (e.from == CommonClass.ZoneType.EnemyHandZone &&
-             e.to == CommonClass.ZoneType.EnemyBlockZone)
-        {
-            PlaySfx(Sfx.DefenseSet);
-        }
+       
     }
 
     // 공격 성공

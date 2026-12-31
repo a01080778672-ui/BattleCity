@@ -25,6 +25,11 @@ public class GameLoopData : MonoBehaviour
     [SerializeField] TextMeshProUGUI enemyEnergyText;
     [SerializeField] ModifierSystem modifierSystem;
 
+    public enum ZoneType
+    {
+
+    }
+
     public EnergyGenerator Energy { get; internal set; }
     public int currTurn;
     public EntityInstance player { get; private set; }
@@ -231,74 +236,120 @@ public class GameLoopData : MonoBehaviour
         enemy.AddToDeck(newCard);
     }
 
-    public void SetReLocationCard(CardInstance card, CommonClass.ZoneType from, CommonClass.ZoneType to)//카드의 위치를 옮깁니다. UI관련 이동 이벤트도 함께 터트립니다.
+    public void SetReLocationCard(CardInstance card, CommonClass.ZoneType from, IModifierOwner.UserType fromEntity, CommonClass.ZoneType to,IModifierOwner.UserType toEntity)//카드의 위치를 옮깁니다. UI관련 이동 이벤트도 함께 터트립니다.
     {
-        if (card == null || from == to || !RemoveFromZone(card, from)) return;
+        if (card == null || from == to || !RemoveFromZone(card, from,toEntity)) return;
 
-        AddToZone(card, to);
-        EventBus.Publish(new EventBus.RelocateCardUI { card = card, from = from, to = to });
+        AddToZone(card, to,toEntity);
+        EventBus.Publish(new EventBus.RelocateCardUI { card = card, fromEntity= fromEntity, from = from, to = to,toEntity=toEntity });
         EventBus.Publish(new EventBus.CheckSelectedCardLive());
     }
-    public void SetReLocationCard(CardInstance card, CommonClass.ZoneType to)//어디에 있는지 모르는 카드를 옮깁니다. UI관련 이동 이벤트도 함께 터트립니다.
+    public void SetReLocationCard(CardInstance card, CommonClass.ZoneType to, IModifierOwner.UserType toEntity)//어디에 있는지 모르는 카드를 옮깁니다. UI관련 이동 이벤트도 함께 터트립니다.
     {
         if (card == null) return;
-
-        CommonClass.ZoneType from = FindZone(card);//어디에 있는지 모르니 직접 어디있는지 찾아내야합니다.
+        EntityInstance cardOwner;
+        CommonClass.ZoneType from = FindZone(card,out cardOwner);//어디에 있는지 모르니 직접 어디있는지 찾아내야합니다.
         if (from == CommonClass.ZoneType.None)
         {
             Debug.LogWarning("카드를 어느 존에서도 찾지 못했음");
             return;
         }
 
-        SetReLocationCard(card, from, to);
+        SetReLocationCard(card, from,cardOwner.type, to,toEntity);
     }
-    private bool RemoveFromZone(CardInstance card, CommonClass.ZoneType zone)
+    private bool RemoveFromZone(CardInstance card, CommonClass.ZoneType zone, IModifierOwner.UserType entity)
     {
-        switch (zone)
+   
+
+
+        if(entity==IModifierOwner.UserType.player)
         {
-            case CommonClass.ZoneType.PlayerHandZone: return player.RemoveFromHand(card);
-            case CommonClass.ZoneType.PlayerBlockZone: return player.RemoveFromBlock(card);
-            case CommonClass.ZoneType.PlayerDeckZone: return player.RemoveFromDeck(card);
-            case CommonClass.ZoneType.PlayerGraveZone: return player.RemoveFromGrave(card);
-            case CommonClass.ZoneType.EnemyHandZone: return enemy.RemoveFromHand(card);
-            case CommonClass.ZoneType.EnemyBlockZone: return enemy.RemoveFromBlock(card);
-            case CommonClass.ZoneType.EnemyDeckZone: return enemy.RemoveFromDeck(card);
-            case CommonClass.ZoneType.EnemyGraveZone: return enemy.RemoveFromGrave(card);
-            case CommonClass.ZoneType.PlayerAttackZone: currAttackCard = null; return true;
-            case CommonClass.ZoneType.EnemyAttackZone: currAttackCard = null; return true;
-        }
+            switch (zone)
+            {
+                case CommonClass.ZoneType.HandZone: return player.RemoveFromHand(card);
+                case CommonClass.ZoneType.BlockZone: return player.RemoveFromBlock(card);
+                case CommonClass.ZoneType.DeckZone: return player.RemoveFromDeck(card);
+                case CommonClass.ZoneType.GraveZone: return player.RemoveFromGrave(card);
+                case CommonClass.ZoneType.AttackZone: currAttackCard = null; return true;
+            }
+           
+            }
+        else if(entity==IModifierOwner.UserType.enemy)
+        {
+            switch (zone)
+            {
+                case CommonClass.ZoneType.HandZone: return enemy.RemoveFromHand(card);
+                case CommonClass.ZoneType.BlockZone: return enemy.RemoveFromBlock(card);
+                case CommonClass.ZoneType.DeckZone: return enemy.RemoveFromDeck(card);
+                case CommonClass.ZoneType.GraveZone: return enemy.RemoveFromGrave(card);
+                case CommonClass.ZoneType.AttackZone: currAttackCard = null; return true;
+            }
+       }
+
+
+
+           
         return false;
     }
 
-    private void AddToZone(CardInstance card, CommonClass.ZoneType zone)
+    private void AddToZone(CardInstance card, CommonClass.ZoneType zone, IModifierOwner.UserType entity)
     {
-        switch (zone)
+     
+
+        if (entity == IModifierOwner.UserType.player)
         {
-            case CommonClass.ZoneType.PlayerHandZone: player.AddToHand(card); break;
-            case CommonClass.ZoneType.PlayerBlockZone: player.AddToBlock(card); break;
-            case CommonClass.ZoneType.PlayerDeckZone: player.AddToDeck(card); break;
-            case CommonClass.ZoneType.PlayerGraveZone: player.AddToGrave(card); break;
-            case CommonClass.ZoneType.EnemyHandZone: enemy.AddToHand(card); break;
-            case CommonClass.ZoneType.EnemyBlockZone: enemy.AddToBlock(card); break;
-            case CommonClass.ZoneType.EnemyDeckZone: enemy.AddToDeck(card); break;
-            case CommonClass.ZoneType.EnemyGraveZone: enemy.AddToGrave(card); break;
-            case CommonClass.ZoneType.PlayerAttackZone: currAttackCard = card; break;
-            case CommonClass.ZoneType.EnemyAttackZone: currAttackCard = card; break;
+            switch (zone)
+            {
+                case CommonClass.ZoneType.HandZone: player.AddToHand(card); break;
+                case CommonClass.ZoneType.BlockZone: player.AddToBlock(card); break;
+                case CommonClass.ZoneType.DeckZone: player.AddToDeck(card); break;
+                case CommonClass.ZoneType.GraveZone: player.AddToGrave(card); break;
+                case CommonClass.ZoneType.AttackZone: currAttackCard = card; break;
+            }
         }
+        else if (entity == IModifierOwner.UserType.enemy)
+        {
+            switch (zone)
+            {
+                case CommonClass.ZoneType.HandZone: enemy.AddToHand(card); break;
+                case CommonClass.ZoneType.BlockZone: enemy.AddToBlock(card); break;
+                case CommonClass.ZoneType.DeckZone: enemy.AddToDeck(card); break;
+                case CommonClass.ZoneType.GraveZone: enemy.AddToGrave(card); break;
+                case CommonClass.ZoneType.AttackZone: currAttackCard = card; break;
+            }
+           
+        }
+
+
+          
     }
 
-    private CommonClass.ZoneType FindZone(CardInstance card)
+    private CommonClass.ZoneType FindZone(CardInstance card,out EntityInstance entity)
     {
-        if (player.HandCards.Contains(card)) return CommonClass.ZoneType.PlayerHandZone;
-        if (player.BlockCards.Contains(card)) return CommonClass.ZoneType.PlayerBlockZone;
-        if (player.DeckCards.Contains(card)) return CommonClass.ZoneType.PlayerDeckZone;
-        if (player.GraveCards.Contains(card)) return CommonClass.ZoneType.PlayerGraveZone;
-        if (enemy.HandCards.Contains(card)) return CommonClass.ZoneType.EnemyHandZone;
-        if (enemy.BlockCards.Contains(card)) return CommonClass.ZoneType.EnemyBlockZone;
-        if (enemy.DeckCards.Contains(card)) return CommonClass.ZoneType.EnemyDeckZone;
-        if (enemy.GraveCards.Contains(card)) return CommonClass.ZoneType.EnemyGraveZone;
+
+
+
+        if (player.HandCards.Contains(card)) { entity = player; return CommonClass.ZoneType.HandZone; }
+        if (player.BlockCards.Contains(card)){ entity = player; return CommonClass.ZoneType.BlockZone; }
+        if (player.DeckCards.Contains(card)){ entity = player; return CommonClass.ZoneType.DeckZone; }
+        if (player.GraveCards.Contains(card)){ entity = player; return CommonClass.ZoneType.GraveZone; }
+
+        if (enemy.HandCards.Contains(card)) { entity = enemy; return CommonClass.ZoneType.HandZone; }
+            if (enemy.BlockCards.Contains(card)) { entity = enemy;return CommonClass.ZoneType.BlockZone; }
+        if (enemy.DeckCards.Contains(card)){ entity = enemy; return CommonClass.ZoneType.DeckZone; }
+        if (enemy.GraveCards.Contains(card)){ entity = enemy; return CommonClass.ZoneType.GraveZone; }
+
+
+
+
+
         if (currAttackCard == card)
-            return card.owner == enemy ? CommonClass.ZoneType.EnemyAttackZone : CommonClass.ZoneType.PlayerAttackZone;
+        {
+            //card.owner == enemy ? entity = enemy : CommonClass.ZoneType.PlayerAttackZone;
+            entity=card.owner;
+            return CommonClass.ZoneType.AttackZone;
+        }
+        entity = null;
         return CommonClass.ZoneType.None;
     }
 

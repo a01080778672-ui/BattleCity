@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 
-using System.Linq;
 using UnityEngine;
 
 public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 당담하는 매니저이다.
@@ -248,10 +247,10 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
 
     private void OnCardRelocated(EventBus.RelocateCardUI e)
     {
-        if (e.to is CommonClass.ZoneType.PlayerAttackZone or CommonClass.ZoneType.EnemyAttackZone)
+        if (e.to is CommonClass.ZoneType.AttackZone )
             ApplyAwakeEffects(e.card, enteringAttackZone: true);
 
-        if (e.from != CommonClass.ZoneType.PlayerBlockZone) return;
+        if (e.from != CommonClass.ZoneType.BlockZone&&e.fromEntity==IModifierOwner.UserType.player) return;
         pendingSetCards.Remove(e.card);
         if (!resolvingDefense && currSelectedBlockCards.Remove(e.card))
             EventBus.Publish(new EventBus.PlayerDefenseSelectionChanged());
@@ -266,7 +265,7 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
     {
         if (!CanCancelSet(card)) return false;
 
-        EventBus.Publish(new EventBus.RequestRelocateCard { card = card, to = CommonClass.ZoneType.PlayerHandZone });
+        EventBus.Publish(new EventBus.RequestRelocateCard { card = card, to = CommonClass.ZoneType.HandZone,entityType=IModifierOwner.UserType.player });
         if (!IsInPlayerHand(card)) return false;
 
         return true;
@@ -348,7 +347,7 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
             target = null
         };
         EventBus.Publish(new EventBus.RequestAddLog { newBattleLog = log });
-        EventBus.Publish(new EventBus.RequestRelocateCard { card = card, to = CommonClass.ZoneType.PlayerBlockZone });
+        EventBus.Publish(new EventBus.RequestRelocateCard { card = card, to = CommonClass.ZoneType.BlockZone, entityType = IModifierOwner.UserType.player });
         if (IsInPlayerHand(card)) return false;
 
         pendingSetCards.Add(card);
@@ -412,7 +411,9 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
         EventBus.Publish(new EventBus.RequestRelocateCard
         {
             card = card,
-            to = owner == data.player ? CommonClass.ZoneType.PlayerGraveZone : CommonClass.ZoneType.EnemyGraveZone
+            to = CommonClass.ZoneType.GraveZone
+            ,
+            entityType = owner.type
         });
         return true;
     }
@@ -446,7 +447,7 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
                     type = GameLoopData.LogType.TryBlock, card = card, cardId = card.GetCardId(), actor = _data.player
                 }
             });
-            EventBus.Publish(new EventBus.RequestRelocateCard { card = card, to = CommonClass.ZoneType.PlayerGraveZone });
+            EventBus.Publish(new EventBus.RequestRelocateCard { card = card, to = CommonClass.ZoneType.GraveZone,entityType = IModifierOwner.UserType.player });
         }
 
         if (_data.currAttackCard.GetPower() <= blockScore)
@@ -467,7 +468,7 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
             EventBus.Publish(new EventBus.EnemyAttackSuccess { player = _data.player, enemy = _data.enemy });
         }
 
-        EventBus.Publish(new EventBus.RequestRelocateCard { card = _data.currAttackCard, to = CommonClass.ZoneType.EnemyGraveZone });
+        EventBus.Publish(new EventBus.RequestRelocateCard { card = _data.currAttackCard, to = CommonClass.ZoneType.GraveZone,entityType = IModifierOwner.UserType.enemy });
         EventBus.Publish(new EventBus.StartEnemyMainPhaseEvent());
     }
 
@@ -540,7 +541,7 @@ public class CardUseManager : MonoBehaviour //카드의 사용 또는 피치를 
         //현재 턴수는 GameLoopData에서 이미 알고있어서 괜찮다.
         EventBus.Publish(new EventBus.RequestAddLog { newBattleLog = bufferBattleLog });//로그 추가하라고 이벤트 터트림.
 
-        EventBus.Publish(new EventBus.RequestRelocateCard { card = card, to = CommonClass.ZoneType.PlayerAttackZone });
+        EventBus.Publish(new EventBus.RequestRelocateCard { card = card, to = CommonClass.ZoneType.AttackZone,entityType = IModifierOwner.UserType.player });
         //카드 스왑 매니저에 있는 카드 이동 시키기 이벤트 터트리기
         //카드를 써서 공격을 시도하는데 적이 방어여부를 고려하고 다시 플레이어 메인턴으로 가게될듯함.
 

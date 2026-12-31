@@ -22,18 +22,12 @@ public class RemoveHandCardEffectSO : EffectSO
         // 무작위 손패 선택
         int randomIndex = Random.Range(0, handCards.Count);
         CardInstance selectedCard = handCards[randomIndex];
-
-        // 대상이 플레이어인지 적인지에 따라 무덤 구역 결정
-        CommonClass.ZoneType graveZone =
-            ctx.targetEntity == ctx.gameLoopData.player
-            ? CommonClass.ZoneType.PlayerGraveZone
-            : CommonClass.ZoneType.EnemyGraveZone;
-
         // 선택한 카드를 무덤으로 이동
         EventBus.Publish(new EventBus.RequestRelocateCard
         {
             card = selectedCard,
-            to = graveZone
+            to = CommonClass.ZoneType.GraveZone,
+            entityType = ctx.targetEntity.type
         });
     }
 

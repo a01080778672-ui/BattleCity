@@ -4,23 +4,21 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "SO/Conditions/IsCardWhere")]
 public class IsCardWhereLocationConditionSO : ConditionSO //카드가 어디 위치해있는지 조건
 {
-    [SerializeField] CommonClass.ZoneType where;
+    [SerializeField] CommonClass.ZoneType where;//자신의 존에서만 한정
 
 
-    public bool ChecksAttackZone =>
-        where is CommonClass.ZoneType.PlayerAttackZone or CommonClass.ZoneType.EnemyAttackZone;
+    public bool ChecksAttackZone =>   where is CommonClass.ZoneType.AttackZone;
 
     public override bool Evaluate(CardContext ctx)
     {
-        if (ctx.usedEntity.type == IModifierOwner.UserType.player)
-        {
+     
             switch (where)
             {
-                case CommonClass.ZoneType.PlayerAttackZone:
+                case CommonClass.ZoneType.AttackZone:
                     {
                        if (ctx.gameLoopData.currAttackCard == ctx.usedCard) return true;break;
                     }
-                case CommonClass.ZoneType.PlayerHandZone:
+                case CommonClass.ZoneType.HandZone:
                     {
                         foreach (var item in ctx.usedEntity.HandCards)
                         {
@@ -28,7 +26,7 @@ public class IsCardWhereLocationConditionSO : ConditionSO //카드가 어디 위치해있
                         }
                     }
                     break;
-                case CommonClass.ZoneType.PlayerBlockZone:
+                case CommonClass.ZoneType.BlockZone:
                     {
                         foreach (var item in ctx.usedEntity.BlockCards)
                         {
@@ -36,7 +34,7 @@ public class IsCardWhereLocationConditionSO : ConditionSO //카드가 어디 위치해있
                         }
                     }
                     break;
-                case CommonClass.ZoneType.PlayerGraveZone:
+                case CommonClass.ZoneType.GraveZone:
                     {
                         foreach (var item in ctx.usedEntity.GraveCards)
                         {
@@ -46,42 +44,7 @@ public class IsCardWhereLocationConditionSO : ConditionSO //카드가 어디 위치해있
                     }
 
             }
-        }
-        if (ctx.usedEntity.type == IModifierOwner.UserType.enemy)
-        {
-            switch (where)
-            {
-                case CommonClass.ZoneType.EnemyAttackZone:
-                    {
-                        if (ctx.gameLoopData.currAttackCard == ctx.usedCard) return true; break;
-                    }
-                case CommonClass.ZoneType.EnemyHandZone:
-                    {
-                        foreach (var item in ctx.usedEntity.HandCards)
-                        {
-                            if (item == ctx.usedCard) return true;
-                        }
-                    }
-                    break;
-                case CommonClass.ZoneType.EnemyBlockZone:
-                    {
-                        foreach (var item in ctx.usedEntity.BlockCards)
-                        {
-                            if (item == ctx.usedCard) return true;
-                        }
-                    }
-                    break;
-                case CommonClass.ZoneType.EnemyGraveZone:
-                    {
-                        foreach (var item in ctx.usedEntity.GraveCards)
-                        {
-                            if (item == ctx.usedCard) return true;
-                        }
-                        break;
-                    }
-
-            }
-        }
+       
 
 
 

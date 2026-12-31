@@ -27,8 +27,11 @@ public class DestroyBlockCardEffectSO : EffectSO
         {
             card = selectedCard,
             to = ctx.targetEntity.type == IModifierOwner.UserType.player
-                ? CommonClass.ZoneType.PlayerGraveZone
-                : CommonClass.ZoneType.EnemyGraveZone
+                ? (CommonClass.ZoneType.GraveZone )
+                : (CommonClass.ZoneType.GraveZone),
+            entityType= ctx.targetEntity.type == IModifierOwner.UserType.player
+                ? (IModifierOwner.UserType.player)
+                : (IModifierOwner.UserType.enemy)
         });
     }
 

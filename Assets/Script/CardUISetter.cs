@@ -186,106 +186,122 @@ public partial class CardUISetter : MonoBehaviour//플레이어에게 카드 이동을 보여
                 case CommonClass.ZoneType.None:
                     //시작이 none이면 그냥 아무것도 안함
                     return;
-                case CommonClass.ZoneType.PlayerHandZone:
+                case CommonClass.ZoneType.HandZone:
                 {
-                    foreach (var item in playerHandCards)
+                    if(e.fromEntity==IModifierOwner.UserType.player)
                     {
-                        if (item.cardInstance == e.card)
+                        foreach (var item in playerHandCards)
                         {
-                            bufferCard = item;
-                           
-                            break;
+                            if (item.cardInstance == e.card)
+                            {
+                                bufferCard = item;
+
+                                break;
+                            }
                         }
+                        if (bufferCard == null)
+                        {
+                            Debug.Log("뭔가 이상하다");
+                        }
+                        if (e.to == CommonClass.ZoneType.BlockZone&&e.toEntity==IModifierOwner.UserType.player)
+                        {
+                            foreach (CardView handCard in playerHandCards)
+                                setHandOrder.TryAdd(handCard, setHandOrder.Count);
+                        }
+                        RemoveFromPlayerHand(bufferCard);
+
                     }
-                    if (bufferCard == null)
+                    else if(e.fromEntity == IModifierOwner.UserType.enemy)
                     {
-                        Debug.Log("뭔가 이상하다");
+                        foreach (var item in enemyHandCards)
+                        {
+                            if (item.cardInstance == e.card)
+                            {
+                                bufferCard = item;
+                                break;
+                            }
+                        }
+                        if (bufferCard == null)
+                        {
+                            Debug.Log("뭔가 이상하다");
+                        }
+                        enemyHandCards.Remove(bufferCard);
+                        ArrangeEnemyHand();
                     }
-                    if (e.to == CommonClass.ZoneType.PlayerBlockZone)
-                    {
-                        foreach (CardView handCard in playerHandCards)
-                            setHandOrder.TryAdd(handCard, setHandOrder.Count);
-                    }
-                    RemoveFromPlayerHand(bufferCard);
+                   
                 }
                     break;
-                case CommonClass.ZoneType.PlayerBlockZone:
+
+
+
+
+                case CommonClass.ZoneType.BlockZone:
+
+                if (e.fromEntity == IModifierOwner.UserType.player)
+                {
                     bufferCard = RemoveFieldCard(playerBlockCards, e.card);
-                    break;
-                case CommonClass.ZoneType.PlayerDeckZone:
-                {
-                    newCard = Instantiate(Card, hand.transform);//새 카드 오브젝트를 만들어냄.
-                    newCard.transform.position = deckIcon.transform.position;//그 카드는 덱 아이콘에 일단 배치시킴
-                    CardView cardcomp = newCard.GetComponent<CardView>();
-                    cardcomp.Init(e.card);//카드so와 카드 인스턴스 클래스 정보 전달
-                    bufferCard= cardcomp;
                 }
-                break;
-                case CommonClass.ZoneType.PlayerGraveZone:
+                else if(e.fromEntity == IModifierOwner.UserType.enemy)
                 {
-                    newCard = Instantiate(Card, hand.transform);//새 카드 오브젝트를 만들어냄.
-                    newCard.transform.position = graveIcon.transform.position;//그 카드는 무덤 아이콘에 일단 배치시킴
-                    CardView cardcomp = newCard.GetComponent<CardView>();
-                    cardcomp.Init(e.card);//카드so와 카드 인스턴스 클래스 정보 전달
-                    bufferCard = cardcomp;
-                }
-                    break;
-                case CommonClass.ZoneType.EnemyHandZone:
-                {
-                    foreach (var item in enemyHandCards)
-                    {
-                        if (item.cardInstance == e.card)
-                        {
-                            bufferCard = item;
-                            break;
-                        }
-                    }
-                    if (bufferCard == null)
-                    {
-                        Debug.Log("뭔가 이상하다");
-                    }
-                    enemyHandCards.Remove(bufferCard);
-                    ArrangeEnemyHand();
-                }
-                    break;
-                case CommonClass.ZoneType.EnemyBlockZone:
                     bufferCard = RemoveFieldCard(enemyBlockCards, e.card);
+                }
+
+                break;
+
+         
+
+
+            case CommonClass.ZoneType.DeckZone:
+                {
+                    if (e.fromEntity == IModifierOwner.UserType.player)
+                    {
+                        newCard = Instantiate(Card, hand.transform);//새 카드 오브젝트를 만들어냄.
+                        newCard.transform.position = deckIcon.transform.position;//그 카드는 덱 아이콘에 일단 배치시킴
+                        CardView cardcomp = newCard.GetComponent<CardView>();
+                        cardcomp.Init(e.card);//카드so와 카드 인스턴스 클래스 정보 전달
+                        bufferCard = cardcomp;
+
+                    }
+                    else if(e.fromEntity == IModifierOwner.UserType.enemy)
+                    {
+                        newCard = Instantiate(Card, hand.transform);//새 카드 오브젝트를 만들어냄.
+                        newCard.transform.position = enemyDeckIcon.transform.position;
+                        CardView cardcomp = newCard.GetComponent<CardView>();
+                        cardcomp.Init(e.card);//카드so와 카드 인스턴스 클래스 정보 전달
+                        bufferCard = cardcomp;
+                    }
+                     
+                }
+                break;
+                case CommonClass.ZoneType.GraveZone:
+                {
+                    if (e.fromEntity == IModifierOwner.UserType.player)
+                    {
+                        newCard = Instantiate(Card, hand.transform);//새 카드 오브젝트를 만들어냄.
+                        newCard.transform.position = graveIcon.transform.position;//그 카드는 무덤 아이콘에 일단 배치시킴
+                        CardView cardcomp = newCard.GetComponent<CardView>();
+                        cardcomp.Init(e.card);//카드so와 카드 인스턴스 클래스 정보 전달
+                        bufferCard = cardcomp;
+                    }
+                    else if (e.fromEntity == IModifierOwner.UserType.enemy)
+                    {
+                        newCard = Instantiate(Card, hand.transform);//새 카드 오브젝트를 만들어냄.
+                        newCard.transform.position = enemyGraveIcon.transform.position;
+                        CardView cardcomp = newCard.GetComponent<CardView>();
+                        cardcomp.Init(e.card);//카드so와 카드 인스턴스 클래스 정보 전달
+                        bufferCard = cardcomp;
+                    }
+
+
+                  
+                }
                     break;
-                case CommonClass.ZoneType.EnemyDeckZone:
-                {
-                    newCard = Instantiate(Card, hand.transform);//새 카드 오브젝트를 만들어냄.
-                    newCard.transform.position = enemyDeckIcon.transform.position;
-                    CardView cardcomp = newCard.GetComponent<CardView>();
-                    cardcomp.Init(e.card);//카드so와 카드 인스턴스 클래스 정보 전달
-                    bufferCard = cardcomp;
-                }
-                break;
-                case CommonClass.ZoneType.EnemyGraveZone:
-                {
-                    newCard = Instantiate(Card, hand.transform);//새 카드 오브젝트를 만들어냄.
-                    newCard.transform.position = enemyGraveIcon.transform.position;
-                    CardView cardcomp = newCard.GetComponent<CardView>();
-                    cardcomp.Init(e.card);//카드so와 카드 인스턴스 클래스 정보 전달
-                    bufferCard = cardcomp;
-                }
-                break;
-            case CommonClass.ZoneType.PlayerAttackZone:
-                {
-                    if (attackCard?.cardInstance == e.card)
-                    {
-                        bufferCard = attackCard;
-                        bufferCard.ReleaseFieldPose();
-                        attackCard = null;
-                        fieldLayoutDirty = true;
-                    }
-                    else
-                    {
-                        Debug.LogWarning("뭔가이상하다");
-                    }
-              
-                }
-                break;
-            case CommonClass.ZoneType.EnemyAttackZone:
+               
+               
+               
+             
+   
+            case CommonClass.ZoneType.AttackZone:
                 {
                     if (attackCard?.cardInstance == e.card)
                     {
@@ -314,7 +330,9 @@ public partial class CardUISetter : MonoBehaviour//플레이어에게 카드 이동을 보여
                 case CommonClass.ZoneType.None:
                     //도착이 none이면 그냥 아무것도 안함
                     return;
-                case CommonClass.ZoneType.PlayerHandZone:
+                case CommonClass.ZoneType.HandZone:
+                    {
+                    if (e.fromEntity == IModifierOwner.UserType.player)
                     {
                         bufferCard.AttackMod = false;
                         bufferCard.SetPlayerHandCard(true);
@@ -322,41 +340,7 @@ public partial class CardUISetter : MonoBehaviour//플레이어에게 카드 이동을 보여
                         RestoreHandPosition(bufferCard);
                         ArrangePlayerHand();
                     }
-                    break;
-                case CommonClass.ZoneType.PlayerBlockZone:
-                    bufferCard.AttackMod = false;
-                    bufferCard.isFront = true;
-                    bufferCard.BindDefenseInput(this);
-                    PlaceFieldCard(playerBlockCards, bufferCard, requestedSetSlot);
-                    break;
-
-                case CommonClass.ZoneType.PlayerDeckZone:
-                    {
-                    bufferCard.selected = false;
-                    bufferCard.isFront = true;
-                    bufferCard.clickAble = false;
-                    bufferCard.clearMod = true;
-                      
-                      
-                       
-                        bufferCard.transform.DOMove(deckIcon.transform.position, 0.7f)
-                            .OnComplete(() => Destroy(bufferCard.gameObject));
-                    }
-                    break;
-                case CommonClass.ZoneType.PlayerGraveZone:
-                    {
-                        bufferCard.selected = false;
-                    bufferCard.isFront = true;
-                    bufferCard.clickAble = false;
-                    bufferCard.clearMod = true;
-               
-                
-                      
-                        bufferCard.transform.DOMove(graveIcon.transform.position, 0.7f)
-                            .OnComplete(() => Destroy(bufferCard.gameObject));
-                    }
-                    break;
-                case CommonClass.ZoneType.EnemyHandZone:
+                    else if(e.fromEntity == IModifierOwner.UserType.enemy)
                     {
                         bufferCard.AttackMod = false;
                         bufferCard.isFront = false;
@@ -364,44 +348,89 @@ public partial class CardUISetter : MonoBehaviour//플레이어에게 카드 이동을 보여
                         enemyHandCards.Add(bufferCard);
                         ArrangeEnemyHand();
                     }
+                    }
                     break;
-                case CommonClass.ZoneType.EnemyBlockZone:
+           
+            case CommonClass.ZoneType.BlockZone:
+                if (e.fromEntity == IModifierOwner.UserType.player)
+                {
+                    bufferCard.AttackMod = false;
+                    bufferCard.isFront = true;
+                    bufferCard.BindDefenseInput(this);
+                    PlaceFieldCard(playerBlockCards, bufferCard, requestedSetSlot);
+                }
+                else if (e.fromEntity == IModifierOwner.UserType.enemy)
+                {
                     bufferCard.AttackMod = false;
                     bufferCard.isFront = false;
                     bufferCard.clickAble = false;
                     PlaceFieldCard(enemyBlockCards, bufferCard, -1);
+                }
                     break;
-
-                case CommonClass.ZoneType.EnemyDeckZone:
+          
+            case CommonClass.ZoneType.DeckZone:
                     {
-                    bufferCard.clickAble = false;
-                    bufferCard.isFront = false;
-                    bufferCard.selected = false;
+                    if (e.fromEntity == IModifierOwner.UserType.player)
+                    {
+
+                        bufferCard.selected = false;
+                        bufferCard.isFront = true;
                         bufferCard.clickAble = false;
-                    bufferCard.clearMod = true;
-               
-                      
-                   
+                        bufferCard.clearMod = true;
+
+
+
+                        bufferCard.transform.DOMove(deckIcon.transform.position, 0.7f)
+                            .OnComplete(() => Destroy(bufferCard.gameObject));
+                    }
+                    else if (e.fromEntity == IModifierOwner.UserType.enemy)
+                    {
+                        bufferCard.clickAble = false;
+                        bufferCard.isFront = false;
+                        bufferCard.selected = false;
+                        bufferCard.clickAble = false;
+                        bufferCard.clearMod = true;
+
+
+
                         bufferCard.transform.DOMove(enemyDeckIcon.transform.position, 0.7f)
                             .OnComplete(() => Destroy(bufferCard.gameObject));
                     }
+                    }
                     break;
-                case CommonClass.ZoneType.EnemyGraveZone:
+
+          
+            case CommonClass.ZoneType.GraveZone:
                     {
-                    bufferCard.clickAble = false;
-                    bufferCard.isFront = false;
-                    bufferCard.selected = false;
+                    if (e.fromEntity == IModifierOwner.UserType.player)
+                    {
+                        bufferCard.selected = false;
+                        bufferCard.isFront = true;
                         bufferCard.clickAble = false;
-                    bufferCard.clearMod = true;
-            
-                       
-                   
+                        bufferCard.clearMod = true;
+
+
+
+                        bufferCard.transform.DOMove(graveIcon.transform.position, 0.7f)
+                            .OnComplete(() => Destroy(bufferCard.gameObject));
+                    }
+                    else if (e.fromEntity == IModifierOwner.UserType.enemy)
+                    {
+                        bufferCard.clickAble = false;
+                        bufferCard.isFront = false;
+                        bufferCard.selected = false;
+                        bufferCard.clickAble = false;
+                        bufferCard.clearMod = true;
+
+
+
                         bufferCard.transform.DOMove(enemyGraveIcon.transform.position, 0.7f)
                             .OnComplete(() => Destroy(bufferCard.gameObject));
                     }
-                break;
-            case CommonClass.ZoneType.PlayerAttackZone:
-            case CommonClass.ZoneType.EnemyAttackZone:
+                    }
+                    break;
+
+            case CommonClass.ZoneType.AttackZone:
                 bufferCard.AttackMod = true;
                 bufferCard.isFront = true;
                 bufferCard.clickAble = false;

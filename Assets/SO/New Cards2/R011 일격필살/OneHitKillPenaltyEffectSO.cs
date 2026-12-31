@@ -10,7 +10,7 @@ public class OneHitKillPenaltyEffectSO : EffectSO
             return;
 
         CardUseManager manager =
-            Object.FindObjectOfType<CardUseManager>();
+            Object.FindAnyObjectByType<CardUseManager>();
 
         if (manager == null)
         {

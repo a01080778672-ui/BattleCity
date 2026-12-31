@@ -106,7 +106,7 @@ public static class EventBus
     public struct UpdateDeck { public IReadOnlyList<CardInstance> cards; }//덱 UI업데이트 하라고 합니다.
 
     public struct LogUpdate { public string log; }//로그 업데이트 하라 합니다(나중엔 로그 List를 통으로 보낼듯함.)
-    public struct RelocateCardUI {  public CardInstance card; public CommonClass.ZoneType from;public CommonClass.ZoneType to; }//실제 데이터는 안 바뀌고, UI에서 카드를 여기서 여기로 보내달라고 하는 이벤트
+    public struct RelocateCardUI {  public CardInstance card; public IModifierOwner.UserType fromEntity;public CommonClass.ZoneType from;public CommonClass.ZoneType to; public IModifierOwner.UserType toEntity; }//실제 데이터는 안 바뀌고, UI에서 카드를 여기서 여기로 보내달라고 하는 이벤트
 
 
     /////////////////////////////////////////////////////////// ///////////////////////////////////////////////////////////
@@ -119,7 +119,7 @@ public static class EventBus
     /// //이 이벤트가 실행되면 실제로 데이터가 바뀐뒤, UI를 업데이트 해달라는 이벤트가 다음에 배치되어있을 가능성이 높다.
     /// </summary>
 
-    public struct RequestRelocateCard { public CardInstance card; public CommonClass.ZoneType to; }//1개의 카드를 특정 지점에 보내달라 요청하는 이벤트.
+    public struct RequestRelocateCard { public CardInstance card; public CommonClass.ZoneType to; public IModifierOwner.UserType entityType; }//1개의 카드를 특정 지점에 보내달라 요청하는 이벤트.
 
 
     public struct StartInitPhaseEvent { };//게임 시작 세팅 모드 (게임 시작시 자동으로 발동할듯)

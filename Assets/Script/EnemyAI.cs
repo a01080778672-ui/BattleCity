@@ -135,7 +135,7 @@ public class EnemyAI : MonoBehaviour
             EventBus.Publish(new EventBus.RequestRelocateCard
             {
                 card = blockCard,
-                to = CommonClass.ZoneType.EnemyGraveZone
+                to = CommonClass.ZoneType.GraveZone,entityType = IModifierOwner.UserType.enemy
             });
         }
 
@@ -146,7 +146,7 @@ public class EnemyAI : MonoBehaviour
         EventBus.Publish(new EventBus.RequestRelocateCard
         {
             card = incomingAttackCard,
-            to = CommonClass.ZoneType.PlayerGraveZone
+            to = CommonClass.ZoneType.GraveZone,entityType=IModifierOwner.UserType.player
         });
         EventBus.Publish(new EventBus.StartPlayerMainPhaseEvent { });
         SelectedDefenseCards = System.Array.Empty<CardInstance>();
@@ -196,7 +196,7 @@ public class EnemyAI : MonoBehaviour
         EventBus.Publish(new EventBus.RequestRelocateCard
         {
             card = attackCard,
-            to = CommonClass.ZoneType.EnemyAttackZone
+            to = CommonClass.ZoneType.AttackZone,entityType = IModifierOwner.UserType.enemy
         });//적의 공격을 위해 카드를 옮긴듯.
 
         EventBus.Publish(new EventBus.AlarmText
@@ -227,7 +227,7 @@ public class EnemyAI : MonoBehaviour
             EventBus.Publish(new EventBus.RequestRelocateCard
             {
                 card = card,
-                to = CommonClass.ZoneType.EnemyBlockZone
+                to = CommonClass.ZoneType.BlockZone,entityType= IModifierOwner.UserType.enemy
             });
         }
     }

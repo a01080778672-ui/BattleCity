@@ -8,16 +8,12 @@ public class CommonClass
     public enum ZoneType
     {
         None=0,
-        PlayerHandZone,
-        PlayerBlockZone,
-        PlayerDeckZone,
-        PlayerGraveZone,
-        EnemyHandZone,
-        EnemyBlockZone,
-        EnemyDeckZone,
-        EnemyGraveZone,
-        PlayerAttackZone,
-        EnemyAttackZone
+        HandZone,
+        BlockZone,
+        DeckZone,
+        GraveZone,
+        AttackZone,
+ 
 
     }
 
